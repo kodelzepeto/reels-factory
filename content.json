@@ -9,5 +9,7 @@
   ],
   "ctaTitle": "Mulai Otomatisasi Kontenmu Hari Ini",
   "ctaHandle": "@kodelzepeto",
-  "accentColor": "#38bdf8"
+  "accentColor": "#38bdf8",
+  "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
+  "voiceoverScript": "Mau bikin konten Reels otomatis tanpa ribet edit manual? Pertama, cukup ubah teks di satu file JSON. Kedua, biarkan Remotion merender video vertikal sembilan banding enam. Ketiga, push ke GitHub dan hasilnya langsung jadi MP4. Yuk coba sekarang!"
 }

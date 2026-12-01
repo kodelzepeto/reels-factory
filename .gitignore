@@ -4,3 +4,5 @@ build/
 .DS_Store
 *.log
 .env*
+public/voiceover.mp3
+public/.voice-hash

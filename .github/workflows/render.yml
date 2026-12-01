@@ -42,6 +42,19 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
+      - name: Cache voiceover audio
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/voiceover.mp3
+            public/.voice-hash
+          key: voiceover-${{ runner.os }}-${{ hashFiles('content.json') }}
+
+      - name: Generate Voiceover (ElevenLabs)
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: npm run voice:generate
+
       - name: Render MP4 video
         run: |
           mkdir -p out

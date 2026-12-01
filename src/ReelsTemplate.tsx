@@ -1,9 +1,11 @@
 import React from 'react';
 import {
   AbsoluteFill,
+  Audio,
   Sequence,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
@@ -16,6 +18,8 @@ export type ReelsTemplateProps = {
   ctaTitle: string;
   ctaHandle: string;
   accentColor: string;
+  hasVoiceover?: boolean;
+  voiceoverScript?: string;
 };
 
 const HookSequence: React.FC<{
@@ -240,9 +244,14 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
   ctaTitle,
   ctaHandle,
   accentColor,
+  hasVoiceover = false,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
+
+  const hookDuration = Math.round(durationInFrames * 0.25);
+  const pointsDuration = Math.round(durationInFrames * 0.55);
+  const ctaDuration = Math.max(1, durationInFrames - hookDuration - pointsDuration);
 
   const progressWidth = interpolate(
     frame,
@@ -259,6 +268,10 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
           'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       }}
     >
+      {hasVoiceover ? (
+        <Audio src={staticFile('voiceover.mp3')} volume={1} />
+      ) : null}
+
       {/* Top Progress Bar */}
       <div
         style={{
@@ -280,7 +293,7 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
         />
       </div>
 
-      <Sequence from={0} durationInFrames={120}>
+      <Sequence from={0} durationInFrames={hookDuration}>
         <HookSequence
           badge={badge}
           hookTitle={hookTitle}
@@ -289,11 +302,11 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
         />
       </Sequence>
 
-      <Sequence from={120} durationInFrames={210}>
+      <Sequence from={hookDuration} durationInFrames={pointsDuration}>
         <PointsSequence points={points} accentColor={accentColor} />
       </Sequence>
 
-      <Sequence from={330} durationInFrames={120}>
+      <Sequence from={hookDuration + pointsDuration} durationInFrames={ctaDuration}>
         <CtaSequence
           ctaTitle={ctaTitle}
           ctaHandle={ctaHandle}
