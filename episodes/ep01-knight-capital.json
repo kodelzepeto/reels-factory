@@ -11,11 +11,95 @@
   "ctaHandle": "@kodelzepeto",
   "accentColor": "#38bdf8",
   "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
-  "voiceoverScript": "Satu server lupa di-update, perusahaan rugi tujuh triliun rupiah dalam empat puluh lima menit. Tahun dua ribu dua belas, Knight Capital melakukan deploy ke delapan server, tapi satu server terlewat. Kode lama aktif lagi dan mengirim ribuan order salah. Pelajarannya: selalu otomatiskan deployment-mu!",
+  "voiceSettings": {
+    "stability": 0.55,
+    "similarity_boost": 0.78,
+    "style": 0.12,
+    "use_speaker_boost": true,
+    "speed": 0.94
+  },
+  "voiceoverScript": "Pernah kebayang nggak, cuma gara-gara satu server lupa di-update, perusahaan bisa rugi tujuh triliun dalam empat puluh lima menit? Ini kisah nyata Knight Capital, tahun dua ribu dua belas. Mereka adalah raksasa trading saham di Amerika. Pagi itu, sebelum pasar buka, tim teknis merilis sistem baru ke delapan server. Masalahnya, proses deploy dilakukan manual, dan satu server terlewat. Di server kedelapan itu, masih tersimpan kode lama dari delapan tahun lalu. Begitu pasar buka, server itu langsung aktif dan salah membaca sinyal. Ia memborong jutaan saham secara membabi buta, tanpa rem pengaman. Hanya dalam empat puluh lima menit, kerugian tembus empat ratus empat puluh juta dolar. Pelajarannya jelas: deploy manual dan kode mati yang tidak dibersihkan adalah bom waktu. Menurutmu, ini salah engineer-nya, atau salah sistem perusahaannya?",
   "bgmFile": "audio/bgm-default.wav",
-  "bgmVolume": 0.11,
+  "bgmVolume": 0.09,
   "enableSubtitles": true,
   "enableSfx": true,
+  "caseTag": "CASE #001 • 2012",
+  "scenes": [
+    {
+      "type": "case_intro",
+      "weight": 15,
+      "badge": "INSIDEN NYATA • 2012",
+      "title": "1 Server Terlewat, Rugi Rp 7 Triliun",
+      "subtitle": "Tragedi 45 menit yang hampir menenggelamkan raksasa trading.",
+      "stamp": "CRITICAL FAILURE"
+    },
+    {
+      "type": "fact_card",
+      "weight": 13,
+      "label": "LATAR BELAKANG",
+      "title": "Knight Capital Group",
+      "bullets": [
+        "Salah satu market maker terbesar di Wall Street",
+        "Menangani miliaran dolar transaksi tiap hari",
+        "Jadwal rilis sistem baru: 1 Agustus 2012"
+      ]
+    },
+    {
+      "type": "diagram_flow",
+      "weight": 16,
+      "label": "PROSES DEPLOY MANUAL",
+      "title": "7 Berhasil, 1 Terlewat",
+      "nodes": [
+        "Deploy Script (Manual)",
+        "Server #1 - #7: Updated",
+        "Server #8: TERLEWAT"
+      ],
+      "alertIndex": 2,
+      "caption": "Kode eksperimen 2003 masih aktif di Server #8"
+    },
+    {
+      "type": "terminal_log",
+      "weight": 16,
+      "label": "09:30 EST • MARKET OPEN",
+      "title": "server-08.prod.local",
+      "lines": [
+        "> market.open() -> ACTIVE",
+        "> routing_flag: POWER_PEG_2003 [LEGACY]",
+        "! ERROR: safety_limit_not_found",
+        "! EXEC: BUY 154,000,000 SHARES",
+        "! STATUS: UNCONTROLLED_LOOP"
+      ]
+    },
+    {
+      "type": "metric_counter",
+      "weight": 15,
+      "label": "DAMPAK DALAM 45 MENIT",
+      "prefix": "$",
+      "targetNumber": 440,
+      "suffix": " Juta",
+      "subMetric": "± Rp 7 Triliun Menguap",
+      "caption": "Rata-rata rugi $10 juta setiap menit."
+    },
+    {
+      "type": "fact_card",
+      "weight": 13,
+      "label": "PELAJARAN TEKNIS",
+      "title": "Kenapa Ini Bisa Terjadi?",
+      "bullets": [
+        "Deploy manual rentan human error",
+        "Dead code / feature flag lama wajib dihapus",
+        "Wajib ada automated rollback & kill-switch"
+      ]
+    },
+    {
+      "type": "lesson_cta",
+      "weight": 12,
+      "label": "DISKUSI",
+      "question": "Menurutmu ini salah engineer-nya, atau salah sistem perusahaannya?",
+      "ctaPill": "Tulis pendapatmu di komentar",
+      "handle": "@coredev.group"
+    }
+  ],
   "social": {
     "instagram": {
       "enabled": true,

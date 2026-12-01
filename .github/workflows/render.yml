@@ -6,14 +6,27 @@ on:
       - main
     paths:
       - content.json
+      - episodes/**
       - src/**
       - scripts/**
   workflow_dispatch:
     inputs:
+      composition:
+        description: Remotion composition
+        type: choice
+        required: false
+        default: TechStoryTemplate
+        options:
+          - TechStoryTemplate
+          - ReelsTemplate
+      content_file:
+        description: Content or episode JSON file
+        required: false
+        default: episodes/ep01-knight-capital.json
       output_name:
         description: Output MP4 file name (without .mp4)
         required: false
-        default: reels-output
+        default: ep01-knight-capital
       publish_targets:
         description: Target platforms to publish
         type: choice
@@ -25,6 +38,7 @@ on:
           - instagram
           - youtube
           - tiktok
+          - youtube,tiktok
       publish_dry_run:
         description: Validate publish payloads without sending live requests
         type: boolean
@@ -36,12 +50,30 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      OUTPUT_NAME: ${{ github.event.inputs.output_name || 'reels-output' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Determine render inputs
+        id: render_inputs
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "composition=${{ inputs.composition }}" >> "$GITHUB_OUTPUT"
+            echo "content_file=${{ inputs.content_file }}" >> "$GITHUB_OUTPUT"
+            echo "output_name=${{ inputs.output_name }}" >> "$GITHUB_OUTPUT"
+            echo "publish_targets=${{ inputs.publish_targets }}" >> "$GITHUB_OUTPUT"
+          else
+            CHANGED_EPISODE=$(git diff-tree --no-commit-id --name-only -r HEAD | grep '^episodes/.*\.json$' | head -n 1)
+            if [ -z "$CHANGED_EPISODE" ]; then
+              CHANGED_EPISODE="episodes/ep01-knight-capital.json"
+            fi
+            echo "composition=TechStoryTemplate" >> "$GITHUB_OUTPUT"
+            echo "content_file=$CHANGED_EPISODE" >> "$GITHUB_OUTPUT"
+            echo "output_name=$(basename "$CHANGED_EPISODE" .json)" >> "$GITHUB_OUTPUT"
+            echo "publish_targets=none" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -68,7 +100,7 @@ jobs:
             public/voiceover.mp3
             public/subtitles.json
             public/.voice-hash
-          key: ${{ runner.os }}-elevenlabs-v2-${{ hashFiles('content.json') }}
+          key: ${{ runner.os }}-elevenlabs-v2-${{ hashFiles(steps.render_inputs.outputs.content_file) }}
 
       - name: Generate Default Audio Assets
         run: npm run audio:assets
@@ -76,14 +108,21 @@ jobs:
       - name: Generate Voiceover (ElevenLabs)
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-        run: npm run voice:generate
+          CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
+        run: node scripts/generate-voice.mjs "$CONTENT_FILE"
 
       - name: Render MP4 video
+        env:
+          COMPOSITION: ${{ steps.render_inputs.outputs.composition }}
+          CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
+          OUTPUT_NAME: ${{ steps.render_inputs.outputs.output_name }}
         run: |
           mkdir -p out
-          npx remotion render src/index.ts ReelsTemplate "out/${OUTPUT_NAME}.mp4" --props=./content.json
+          npx remotion render src/index.ts "$COMPOSITION" "out/${OUTPUT_NAME}.mp4" --props="./${CONTENT_FILE}"
 
       - name: Upload rendered MP4 artifact
+        env:
+          OUTPUT_NAME: ${{ steps.render_inputs.outputs.output_name }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.OUTPUT_NAME }}
@@ -94,10 +133,11 @@ jobs:
         id: release_asset
         if: >-
           github.event_name == 'workflow_dispatch' &&
-          (inputs.publish_targets == 'all' || contains(inputs.publish_targets, 'instagram')) &&
+          (steps.render_inputs.outputs.publish_targets == 'all' || contains(steps.render_inputs.outputs.publish_targets, 'instagram')) &&
           inputs.publish_dry_run != true
         env:
           GH_TOKEN: ${{ github.token }}
+          OUTPUT_NAME: ${{ steps.render_inputs.outputs.output_name }}
         run: |
           if ! gh release view latest-render >/dev/null 2>&1; then
             gh release create latest-render --prerelease --title "Latest Render Asset" --notes "Rolling temporary MP4 asset for automated publishing."
@@ -106,7 +146,7 @@ jobs:
           echo "video_url=https://github.com/${{ github.repository }}/releases/download/latest-render/${OUTPUT_NAME}.mp4" >> "$GITHUB_OUTPUT"
 
       - name: Publish Video to Platforms
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_targets != 'none'
+        if: github.event_name == 'workflow_dispatch' && steps.render_inputs.outputs.publish_targets != 'none'
         env:
           POSTZEN_API_KEY: ${{ secrets.POSTZEN_API_KEY }}
           POSTZEN_API_URL: ${{ secrets.POSTZEN_API_URL }}
@@ -117,6 +157,9 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          OUTPUT_NAME: ${{ steps.render_inputs.outputs.output_name }}
+          CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
+          PUBLISH_TARGETS: ${{ steps.render_inputs.outputs.publish_targets }}
         run: |
           DRY_FLAG=""
           if [ "${{ inputs.publish_dry_run }}" = "true" ]; then
@@ -129,6 +172,6 @@ jobs:
           fi
           node scripts/publish/index.mjs \
             --video "out/${OUTPUT_NAME}.mp4" \
-            --content episodes/ep01-knight-capital.json \
-            --targets "${{ inputs.publish_targets }}" \
+            --content "${CONTENT_FILE}" \
+            --targets "${PUBLISH_TARGETS}" \
             $URL_FLAG $DRY_FLAG

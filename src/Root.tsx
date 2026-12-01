@@ -4,9 +4,12 @@ import { getAudioDurationInSeconds } from '@remotion/media-utils';
 import { ReelsTemplate, ReelsTemplateProps } from './ReelsTemplate';
 import { SubtitleWord } from './SubtitleOverlay';
 import defaultContent from '../content.json';
+import { TechStoryTemplate, TechStoryTemplateProps } from './TechStoryTemplate';
+import episodeContent from '../episodes/ep01-knight-capital.json';
 
 const FPS = 30;
 const DEFAULT_DURATION_FRAMES = 450;
+const TECH_DEFAULT_DURATION_FRAMES = 1800;
 
 async function assetExists(path: string): Promise<boolean> {
   try {
@@ -67,17 +70,64 @@ const calculateMetadata: CalculateMetadataFunction<ReelsTemplateProps> = async (
   };
 };
 
+const calculateTechMetadata: CalculateMetadataFunction<TechStoryTemplateProps> = async ({ props }) => {
+  let durationInFrames = TECH_DEFAULT_DURATION_FRAMES;
+  let hasVoiceover = false;
+  let subtitles: SubtitleWord[] = [];
+
+  try {
+    const durationSec = await getAudioDurationInSeconds(staticFile('voiceover.mp3'));
+    durationInFrames = Math.ceil((durationSec + 0.8) * FPS);
+    hasVoiceover = true;
+  } catch {
+    durationInFrames = TECH_DEFAULT_DURATION_FRAMES;
+  }
+
+  try {
+    const subRes = await fetch(staticFile('subtitles.json'));
+    if (subRes.ok) {
+      const parsed = await subRes.json();
+      if (Array.isArray(parsed)) subtitles = parsed;
+    }
+  } catch {
+    subtitles = [];
+  }
+
+  const bgmPath = props.bgmFile || 'audio/bgm-default.wav';
+  const [hasBgm, hasSfx] = await Promise.all([
+    assetExists(bgmPath),
+    assetExists('audio/whoosh.wav'),
+  ]);
+
+  return {
+    durationInFrames,
+    props: { ...props, hasVoiceover, subtitles, hasBgm, hasSfx },
+  };
+};
+
 export const RemotionRoot: React.FC = () => {
   return (
-    <Composition
-      id="ReelsTemplate"
-      component={ReelsTemplate}
-      durationInFrames={DEFAULT_DURATION_FRAMES}
-      fps={FPS}
-      width={1080}
-      height={1920}
-      calculateMetadata={calculateMetadata}
-      defaultProps={defaultContent as ReelsTemplateProps}
-    />
+    <>
+      <Composition
+        id="ReelsTemplate"
+        component={ReelsTemplate}
+        durationInFrames={DEFAULT_DURATION_FRAMES}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculateMetadata}
+        defaultProps={defaultContent as ReelsTemplateProps}
+      />
+      <Composition
+        id="TechStoryTemplate"
+        component={TechStoryTemplate}
+        durationInFrames={TECH_DEFAULT_DURATION_FRAMES}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculateTechMetadata}
+        defaultProps={episodeContent as TechStoryTemplateProps}
+      />
+    </>
   );
 };

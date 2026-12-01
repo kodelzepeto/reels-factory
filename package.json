@@ -9,10 +9,13 @@
     "typecheck": "tsc --noEmit",
     "bundle:check": "remotion bundle src/index.ts --out-dir=/tmp/reels-factory-bundle",
     "voice:generate": "node scripts/generate-voice.mjs",
+    "voice:story": "node scripts/generate-voice.mjs episodes/ep01-knight-capital.json",
+    "render:story": "npm run voice:story && remotion render src/index.ts TechStoryTemplate out/ep01-knight-capital.mp4 --props=./episodes/ep01-knight-capital.json",
     "audio:assets": "node scripts/generate-audio-assets.mjs",
     "render:full": "npm run audio:assets && npm run voice:generate && npm run render",
     "publish:dry": "node scripts/publish/index.mjs --video out/story.mp4 --content episodes/ep01-knight-capital.json --targets all --dry-run",
-    "auth:youtube": "node scripts/auth-youtube.mjs"
+    "auth:youtube": "node scripts/auth-youtube.mjs",
+    "auth:tiktok": "node scripts/auth-tiktok.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.230",

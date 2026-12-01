@@ -5,10 +5,11 @@ import path from 'node:path';
 const MODEL_ID = 'eleven_multilingual_v2';
 const DEFAULT_VOICE_ID = 'TX3LPaxmHKxFdv7VOQHJ';
 const DEFAULT_VOICE_SETTINGS = {
-  stability: 0.45,
+  stability: 0.55,
   similarity_boost: 0.78,
-  style: 0.2,
+  style: 0.12,
   use_speaker_boost: true,
+  speed: 0.94,
 };
 
 function loadDotEnv(envPath) {
@@ -96,16 +97,24 @@ async function main() {
   const rootDir = process.cwd();
   loadDotEnv(path.join(rootDir, '.env'));
 
-  const contentPath = path.join(rootDir, 'content.json');
+  const requestedContent = process.argv[2] || process.env.CONTENT_FILE || './content.json';
+  const contentPath = path.isAbsolute(requestedContent)
+    ? requestedContent
+    : path.resolve(rootDir, requestedContent);
   if (!fs.existsSync(contentPath)) {
-    console.warn('[voice:generate] content.json not found, skipping voiceover.');
+    console.warn(`[voice:generate] ${requestedContent} not found, skipping voiceover.`);
     process.exit(0);
   }
 
   const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
   const voiceoverScript = (content.voiceoverScript || '').trim();
   const voiceId = (content.voiceId || DEFAULT_VOICE_ID).trim();
-  const voiceSettings = content.voiceSettings || DEFAULT_VOICE_SETTINGS;
+  const voiceSettings = {
+    ...DEFAULT_VOICE_SETTINGS,
+    ...(content.voiceSettings && typeof content.voiceSettings === 'object'
+      ? content.voiceSettings
+      : {}),
+  };
   const apiKey = process.env.ELEVENLABS_API_KEY;
 
   if (!voiceoverScript) {
@@ -125,7 +134,7 @@ async function main() {
 
   const hash = crypto
     .createHash('sha256')
-    .update(`v2-timestamps:${voiceoverScript}|${voiceId}|${MODEL_ID}`)
+    .update(`v3-story-timestamps:${voiceoverScript}|${voiceId}|${MODEL_ID}|${JSON.stringify(voiceSettings)}`)
     .digest('hex');
 
   if (
@@ -141,21 +150,31 @@ async function main() {
   console.log(
     `[voice:generate] Generating voiceover + timestamps via ElevenLabs (voiceId=${voiceId})...`
   );
-  const response = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`,
-    {
-      method: 'POST',
-      headers: {
-        'xi-api-key': apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model_id: MODEL_ID,
-        text: voiceoverScript,
-        voice_settings: voiceSettings,
-      }),
-    }
-  );
+
+  async function requestVoice(settings) {
+    return fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`,
+      {
+        method: 'POST',
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model_id: MODEL_ID,
+          text: voiceoverScript,
+          voice_settings: settings,
+        }),
+      }
+    );
+  }
+
+  let response = await requestVoice(voiceSettings);
+  if (!response.ok && (response.status === 400 || response.status === 422) && 'speed' in voiceSettings) {
+    console.warn('[voice:generate] ElevenLabs rejected voice setting speed; retrying once without speed.');
+    const { speed: _speed, ...fallbackSettings } = voiceSettings;
+    response = await requestVoice(fallbackSettings);
+  }
 
   if (!response.ok) {
     const errText = await response.text();
