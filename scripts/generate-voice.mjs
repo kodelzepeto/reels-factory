@@ -35,6 +35,63 @@ function loadDotEnv(envPath) {
   }
 }
 
+function alignmentToWords(alignment) {
+  if (
+    !alignment ||
+    !Array.isArray(alignment.characters) ||
+    !Array.isArray(alignment.character_start_times_seconds) ||
+    !Array.isArray(alignment.character_end_times_seconds)
+  ) {
+    return [];
+  }
+
+  const {
+    characters,
+    character_start_times_seconds: starts,
+    character_end_times_seconds: ends,
+  } = alignment;
+
+  const words = [];
+  let currentWord = '';
+  let wordStart = null;
+  let wordEnd = null;
+
+  for (let i = 0; i < characters.length; i++) {
+    const ch = characters[i];
+    const start = starts[i];
+    const end = ends[i];
+
+    if (ch === ' ' || ch === '\n' || ch === '\r' || ch === '\t') {
+      if (currentWord.length > 0 && wordStart !== null && wordEnd !== null) {
+        words.push({
+          word: currentWord,
+          start: Number(wordStart.toFixed(3)),
+          end: Number(wordEnd.toFixed(3)),
+        });
+      }
+      currentWord = '';
+      wordStart = null;
+      wordEnd = null;
+    } else {
+      if (currentWord.length === 0) {
+        wordStart = start;
+      }
+      currentWord += ch;
+      wordEnd = end;
+    }
+  }
+
+  if (currentWord.length > 0 && wordStart !== null && wordEnd !== null) {
+    words.push({
+      word: currentWord,
+      start: Number(wordStart.toFixed(3)),
+      end: Number(wordEnd.toFixed(3)),
+    });
+  }
+
+  return words;
+}
+
 async function main() {
   const rootDir = process.cwd();
   loadDotEnv(path.join(rootDir, '.env'));
@@ -63,15 +120,17 @@ async function main() {
 
   const publicDir = path.join(rootDir, 'public');
   const audioPath = path.join(publicDir, 'voiceover.mp3');
+  const subtitlesPath = path.join(publicDir, 'subtitles.json');
   const hashPath = path.join(publicDir, '.voice-hash');
 
   const hash = crypto
     .createHash('sha256')
-    .update(`${voiceoverScript}|${voiceId}|${MODEL_ID}`)
+    .update(`v2-timestamps:${voiceoverScript}|${voiceId}|${MODEL_ID}`)
     .digest('hex');
 
   if (
     fs.existsSync(audioPath) &&
+    fs.existsSync(subtitlesPath) &&
     fs.existsSync(hashPath) &&
     fs.readFileSync(hashPath, 'utf8').trim() === hash
   ) {
@@ -79,15 +138,16 @@ async function main() {
     process.exit(0);
   }
 
-  console.log(`[voice:generate] Generating voiceover via ElevenLabs (voiceId=${voiceId})...`);
+  console.log(
+    `[voice:generate] Generating voiceover + timestamps via ElevenLabs (voiceId=${voiceId})...`
+  );
   const response = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`,
+    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`,
     {
       method: 'POST',
       headers: {
         'xi-api-key': apiKey,
         'Content-Type': 'application/json',
-        Accept: 'audio/mpeg',
       },
       body: JSON.stringify({
         model_id: MODEL_ID,
@@ -103,13 +163,25 @@ async function main() {
     process.exit(1);
   }
 
-  const arrayBuffer = await response.arrayBuffer();
+  const data = await response.json();
+  if (!data.audio_base64) {
+    console.error('[voice:generate] Missing audio_base64 in ElevenLabs response.');
+    process.exit(1);
+  }
+
+  const audioBuffer = Buffer.from(data.audio_base64, 'base64');
+  const alignment = data.alignment || data.normalized_alignment;
+  const words = alignmentToWords(alignment);
+
   fs.mkdirSync(publicDir, { recursive: true });
-  fs.writeFileSync(audioPath, Buffer.from(arrayBuffer));
+  fs.writeFileSync(audioPath, audioBuffer);
+  fs.writeFileSync(subtitlesPath, `${JSON.stringify(words, null, 2)}\n`);
   fs.writeFileSync(hashPath, `${hash}\n`);
 
-  const sizeKb = ( fs.statSync(audioPath).size / 1024 ).toFixed(1);
-  console.log(`[voice:generate] Saved public/voiceover.mp3 (${sizeKb} KB) and updated public/.voice-hash.`);
+  const sizeKb = (fs.statSync(audioPath).size / 1024).toFixed(1);
+  console.log(
+    `[voice:generate] Saved public/voiceover.mp3 (${sizeKb} KB) and public/subtitles.json (${words.length} words).`
+  );
 }
 
 main().catch((err) => {

@@ -10,6 +10,8 @@ import {
   useVideoConfig,
 } from 'remotion';
 
+import { SubtitleOverlay, SubtitleWord } from './SubtitleOverlay';
+
 export type ReelsTemplateProps = {
   badge: string;
   hookTitle: string;
@@ -20,6 +22,13 @@ export type ReelsTemplateProps = {
   accentColor: string;
   hasVoiceover?: boolean;
   voiceoverScript?: string;
+  subtitles?: SubtitleWord[];
+  bgmFile?: string;
+  bgmVolume?: number;
+  enableSubtitles?: boolean;
+  enableSfx?: boolean;
+  hasBgm?: boolean;
+  hasSfx?: boolean;
 };
 
 const HookSequence: React.FC<{
@@ -51,7 +60,7 @@ const HookSequence: React.FC<{
       style={{
         justifyContent: 'center',
         alignItems: 'flex-start',
-        padding: '180px 90px 280px 90px',
+        padding: '160px 84px 430px 84px',
       }}
     >
       <div
@@ -114,7 +123,7 @@ const PointsSequence: React.FC<{
     <AbsoluteFill
       style={{
         justifyContent: 'center',
-        padding: '180px 90px 280px 90px',
+        padding: '160px 84px 430px 84px',
         gap: 36,
       }}
     >
@@ -200,7 +209,7 @@ const CtaSequence: React.FC<{
         justifyContent: 'center',
         alignItems: 'center',
         textAlign: 'center',
-        padding: '180px 90px 280px 90px',
+        padding: '160px 84px 430px 84px',
       }}
     >
       <h2
@@ -245,13 +254,22 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
   ctaHandle,
   accentColor,
   hasVoiceover = false,
+  subtitles = [],
+  bgmFile = 'audio/bgm-default.wav',
+  bgmVolume = 0.11,
+  enableSubtitles = true,
+  enableSfx = true,
+  hasBgm = false,
+  hasSfx = false,
 }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, fps } = useVideoConfig();
 
   const hookDuration = Math.round(durationInFrames * 0.25);
   const pointsDuration = Math.round(durationInFrames * 0.55);
   const ctaDuration = Math.max(1, durationInFrames - hookDuration - pointsDuration);
+  const pointsStart = hookDuration;
+  const ctaStart = hookDuration + pointsDuration;
 
   const progressWidth = interpolate(
     frame,
@@ -259,6 +277,10 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
     [0, 100],
     { extrapolateRight: 'clamp' }
   );
+
+  const fadeInFrames = Math.max(1, Math.round(0.5 * fps));
+  const fadeOutFrames = Math.max(1, Math.round(1.5 * fps));
+  const fadeOutStart = Math.max(fadeInFrames, durationInFrames - fadeOutFrames);
 
   return (
     <AbsoluteFill
@@ -270,6 +292,40 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
     >
       {hasVoiceover ? (
         <Audio src={staticFile('voiceover.mp3')} volume={1} />
+      ) : null}
+
+      {hasBgm ? (
+        <Audio
+          src={staticFile(bgmFile)}
+          loop
+          volume={(f) => {
+            const fadeIn = interpolate(f, [0, fadeInFrames], [0, 1], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
+            const fadeOut = interpolate(
+              f,
+              [fadeOutStart, durationInFrames - 1],
+              [1, 0],
+              {
+                extrapolateLeft: 'clamp',
+                extrapolateRight: 'clamp',
+              }
+            );
+            return bgmVolume * fadeIn * fadeOut;
+          }}
+        />
+      ) : null}
+
+      {enableSfx && hasSfx ? (
+        <>
+          <Sequence from={pointsStart} durationInFrames={15}>
+            <Audio src={staticFile('audio/whoosh.wav')} volume={0.18} />
+          </Sequence>
+          <Sequence from={ctaStart} durationInFrames={15}>
+            <Audio src={staticFile('audio/whoosh.wav')} volume={0.18} />
+          </Sequence>
+        </>
       ) : null}
 
       {/* Top Progress Bar */}
@@ -302,17 +358,21 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
         />
       </Sequence>
 
-      <Sequence from={hookDuration} durationInFrames={pointsDuration}>
+      <Sequence from={pointsStart} durationInFrames={pointsDuration}>
         <PointsSequence points={points} accentColor={accentColor} />
       </Sequence>
 
-      <Sequence from={hookDuration + pointsDuration} durationInFrames={ctaDuration}>
+      <Sequence from={ctaStart} durationInFrames={ctaDuration}>
         <CtaSequence
           ctaTitle={ctaTitle}
           ctaHandle={ctaHandle}
           accentColor={accentColor}
         />
       </Sequence>
+
+      {enableSubtitles && subtitles.length > 0 ? (
+        <SubtitleOverlay words={subtitles} accentColor={accentColor} />
+      ) : null}
     </AbsoluteFill>
   );
 };

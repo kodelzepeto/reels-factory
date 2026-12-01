@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "bundle:check": "remotion bundle src/index.ts --out-dir=/tmp/reels-factory-bundle",
     "voice:generate": "node scripts/generate-voice.mjs",
-    "render:full": "npm run voice:generate && npm run render"
+    "audio:assets": "node scripts/generate-audio-assets.mjs",
+    "render:full": "npm run audio:assets && npm run voice:generate && npm run render"
   },
   "dependencies": {
     "@remotion/cli": "4.0.230",

@@ -7,6 +7,7 @@ on:
     paths:
       - content.json
       - src/**
+      - scripts/**
   workflow_dispatch:
     inputs:
       output_name:
@@ -47,8 +48,12 @@ jobs:
         with:
           path: |
             public/voiceover.mp3
+            public/subtitles.json
             public/.voice-hash
-          key: voiceover-${{ runner.os }}-${{ hashFiles('content.json') }}
+          key: ${{ runner.os }}-elevenlabs-v2-${{ hashFiles('content.json') }}
+
+      - name: Generate Default Audio Assets
+        run: npm run audio:assets
 
       - name: Generate Voiceover (ElevenLabs)
         env:

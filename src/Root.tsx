@@ -2,34 +2,69 @@ import React from 'react';
 import { CalculateMetadataFunction, Composition, staticFile } from 'remotion';
 import { getAudioDurationInSeconds } from '@remotion/media-utils';
 import { ReelsTemplate, ReelsTemplateProps } from './ReelsTemplate';
+import { SubtitleWord } from './SubtitleOverlay';
 import defaultContent from '../content.json';
 
 const FPS = 30;
 const DEFAULT_DURATION_FRAMES = 450;
 
+async function assetExists(path: string): Promise<boolean> {
+  try {
+    const res = await fetch(staticFile(path), { method: 'HEAD' });
+    if (res.ok) return true;
+    const getRes = await fetch(staticFile(path));
+    return getRes.ok;
+  } catch {
+    return false;
+  }
+}
+
 const calculateMetadata: CalculateMetadataFunction<ReelsTemplateProps> = async ({
   props,
 }) => {
+  let durationInFrames = DEFAULT_DURATION_FRAMES;
+  let hasVoiceover = false;
+  let subtitles: SubtitleWord[] = [];
+
   try {
     const durationSec = await getAudioDurationInSeconds(
       staticFile('voiceover.mp3')
     );
-    return {
-      durationInFrames: Math.ceil((durationSec + 0.6) * FPS),
-      props: {
-        ...props,
-        hasVoiceover: true,
-      },
-    };
+    durationInFrames = Math.ceil((durationSec + 0.6) * FPS);
+    hasVoiceover = true;
   } catch {
-    return {
-      durationInFrames: DEFAULT_DURATION_FRAMES,
-      props: {
-        ...props,
-        hasVoiceover: false,
-      },
-    };
+    durationInFrames = DEFAULT_DURATION_FRAMES;
+    hasVoiceover = false;
   }
+
+  try {
+    const subRes = await fetch(staticFile('subtitles.json'));
+    if (subRes.ok) {
+      const parsed = await subRes.json();
+      if (Array.isArray(parsed)) {
+        subtitles = parsed;
+      }
+    }
+  } catch {
+    subtitles = [];
+  }
+
+  const bgmPath = props.bgmFile || 'audio/bgm-default.wav';
+  const [hasBgm, hasSfx] = await Promise.all([
+    assetExists(bgmPath),
+    assetExists('audio/whoosh.wav'),
+  ]);
+
+  return {
+    durationInFrames,
+    props: {
+      ...props,
+      hasVoiceover,
+      subtitles,
+      hasBgm,
+      hasSfx,
+    },
+  };
 };
 
 export const RemotionRoot: React.FC = () => {

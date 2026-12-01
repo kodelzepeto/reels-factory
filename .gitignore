@@ -5,4 +5,7 @@ build/
 *.log
 .env*
 public/voiceover.mp3
+public/subtitles.json
 public/.voice-hash
+public/audio/bgm-default.wav
+public/audio/whoosh.wav
