@@ -1,0 +1,305 @@
+import React from 'react';
+import {
+  AbsoluteFill,
+  Sequence,
+  interpolate,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+
+export type ReelsTemplateProps = {
+  badge: string;
+  hookTitle: string;
+  hookSubtitle: string;
+  points: string[];
+  ctaTitle: string;
+  ctaHandle: string;
+  accentColor: string;
+};
+
+const HookSequence: React.FC<{
+  badge: string;
+  hookTitle: string;
+  hookSubtitle: string;
+  accentColor: string;
+}> = ({ badge, hookTitle, hookSubtitle, accentColor }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const badgeScale = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const titleProgress = spring({
+    frame: Math.max(0, frame - 8),
+    fps,
+    config: { damping: 16, stiffness: 110 },
+  });
+  const subtitleProgress = spring({
+    frame: Math.max(0, frame - 18),
+    fps,
+    config: { damping: 18, stiffness: 100 },
+  });
+
+  const titleTranslateY = interpolate(titleProgress, [0, 1], [40, 0]);
+  const subtitleTranslateY = interpolate(subtitleProgress, [0, 1], [30, 0]);
+
+  return (
+    <AbsoluteFill
+      style={{
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        padding: '180px 90px 280px 90px',
+      }}
+    >
+      <div
+        style={{
+          transform: `scale(${badgeScale})`,
+          backgroundColor: `${accentColor}22`,
+          border: `2px solid ${accentColor}`,
+          color: accentColor,
+          padding: '12px 28px',
+          borderRadius: 999,
+          fontSize: 28,
+          fontWeight: 700,
+          letterSpacing: 3,
+          marginBottom: 36,
+        }}
+      >
+        {badge}
+      </div>
+
+      <h1
+        style={{
+          opacity: titleProgress,
+          transform: `translateY(${titleTranslateY}px)`,
+          color: '#f8fafc',
+          fontSize: 84,
+          fontWeight: 800,
+          lineHeight: 1.12,
+          margin: 0,
+          marginBottom: 32,
+        }}
+      >
+        {hookTitle}
+      </h1>
+
+      <p
+        style={{
+          opacity: subtitleProgress,
+          transform: `translateY(${subtitleTranslateY}px)`,
+          color: '#cbd5e1',
+          fontSize: 42,
+          fontWeight: 500,
+          lineHeight: 1.4,
+          margin: 0,
+        }}
+      >
+        {hookSubtitle}
+      </p>
+    </AbsoluteFill>
+  );
+};
+
+const PointsSequence: React.FC<{
+  points: string[];
+  accentColor: string;
+}> = ({ points, accentColor }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  return (
+    <AbsoluteFill
+      style={{
+        justifyContent: 'center',
+        padding: '180px 90px 280px 90px',
+        gap: 36,
+      }}
+    >
+      {points.slice(0, 3).map((point, index) => {
+        const delay = index * 18;
+        const progress = spring({
+          frame: Math.max(0, frame - delay),
+          fps,
+          config: { damping: 15, stiffness: 110 },
+        });
+        const translateX = interpolate(progress, [0, 1], [60, 0]);
+
+        return (
+          <div
+            key={index}
+            style={{
+              opacity: progress,
+              transform: `translateX(${translateX}px)`,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 28,
+              backgroundColor: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: 28,
+              padding: '36px 40px',
+            }}
+          >
+            <div
+              style={{
+                minWidth: 72,
+                height: 72,
+                borderRadius: 20,
+                backgroundColor: accentColor,
+                color: '#0f172a',
+                fontSize: 36,
+                fontWeight: 800,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {index + 1}
+            </div>
+            <div
+              style={{
+                color: '#f1f5f9',
+                fontSize: 38,
+                fontWeight: 600,
+                lineHeight: 1.35,
+              }}
+            >
+              {point}
+            </div>
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+const CtaSequence: React.FC<{
+  ctaTitle: string;
+  ctaHandle: string;
+  accentColor: string;
+}> = ({ ctaTitle, ctaHandle, accentColor }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const titleProgress = spring({
+    frame,
+    fps,
+    config: { damping: 14, stiffness: 115 },
+  });
+  const pillScale = spring({
+    frame: Math.max(0, frame - 14),
+    fps,
+    config: { damping: 12, stiffness: 130 },
+  });
+
+  return (
+    <AbsoluteFill
+      style={{
+        justifyContent: 'center',
+        alignItems: 'center',
+        textAlign: 'center',
+        padding: '180px 90px 280px 90px',
+      }}
+    >
+      <h2
+        style={{
+          opacity: titleProgress,
+          transform: `translateY(${interpolate(titleProgress, [0, 1], [30, 0])}px)`,
+          color: '#f8fafc',
+          fontSize: 68,
+          fontWeight: 800,
+          lineHeight: 1.2,
+          margin: 0,
+          marginBottom: 48,
+        }}
+      >
+        {ctaTitle}
+      </h2>
+
+      <div
+        style={{
+          transform: `scale(${pillScale})`,
+          backgroundColor: accentColor,
+          color: '#0f172a',
+          padding: '24px 56px',
+          borderRadius: 999,
+          fontSize: 42,
+          fontWeight: 800,
+          boxShadow: `0 20px 50px ${accentColor}55`,
+        }}
+      >
+        {ctaHandle}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
+  badge,
+  hookTitle,
+  hookSubtitle,
+  points,
+  ctaTitle,
+  ctaHandle,
+  accentColor,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+
+  const progressWidth = interpolate(
+    frame,
+    [0, durationInFrames - 1],
+    [0, 100],
+    { extrapolateRight: 'clamp' }
+  );
+
+  return (
+    <AbsoluteFill
+      style={{
+        background: 'linear-gradient(160deg, #0f172a 0%, #1e293b 100%)',
+        fontFamily:
+          'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      }}
+    >
+      {/* Top Progress Bar */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 10,
+          backgroundColor: 'rgba(255, 255, 255, 0.12)',
+          zIndex: 10,
+        }}
+      >
+        <div
+          style={{
+            height: '100%',
+            width: `${progressWidth}%`,
+            backgroundColor: accentColor,
+          }}
+        />
+      </div>
+
+      <Sequence from={0} durationInFrames={120}>
+        <HookSequence
+          badge={badge}
+          hookTitle={hookTitle}
+          hookSubtitle={hookSubtitle}
+          accentColor={accentColor}
+        />
+      </Sequence>
+
+      <Sequence from={120} durationInFrames={210}>
+        <PointsSequence points={points} accentColor={accentColor} />
+      </Sequence>
+
+      <Sequence from={330} durationInFrames={120}>
+        <CtaSequence
+          ctaTitle={ctaTitle}
+          ctaHandle={ctaHandle}
+          accentColor={accentColor}
+        />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};

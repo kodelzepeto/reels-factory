@@ -1,0 +1,13 @@
+{
+  "badge": "AI WORKFLOW",
+  "hookTitle": "3 Cara Bikin Konten Reels Otomatis",
+  "hookSubtitle": "Tanpa edit manual, langsung render ke MP4",
+  "points": [
+    "Edit teks & warna cukup lewat satu file content.json",
+    "Render video 9:16 konsisten dengan Remotion + TypeScript",
+    "Push ke GitHub, Actions otomatis hasilkan artifact MP4"
+  ],
+  "ctaTitle": "Mulai Otomatisasi Kontenmu Hari Ini",
+  "ctaHandle": "@kodelzepeto",
+  "accentColor": "#38bdf8"
+}
