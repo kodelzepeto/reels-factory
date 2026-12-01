@@ -15,7 +15,8 @@
     "render:full": "npm run audio:assets && npm run voice:generate && npm run render",
     "publish:dry": "node scripts/publish/index.mjs --video out/story.mp4 --content episodes/ep01-knight-capital.json --targets all --dry-run",
     "auth:youtube": "node scripts/auth-youtube.mjs",
-    "auth:tiktok": "node scripts/auth-tiktok.mjs"
+    "auth:tiktok": "node scripts/auth-tiktok.mjs",
+    "ship": "node scripts/ship.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.230",

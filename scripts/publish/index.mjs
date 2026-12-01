@@ -37,6 +37,7 @@ function parseArgs(argv) {
     dryRun: false,
     publishOnly: false,
     runId: '',
+    outputName: '',
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -46,6 +47,7 @@ function parseArgs(argv) {
     else if (arg === '--targets') args.targets = argv[++i] || 'none';
     else if (arg === '--video-url') args.videoUrl = argv[++i] || '';
     else if (arg === '--run-id') args.runId = argv[++i] || '';
+    else if (arg === '--output-name') args.outputName = (argv[++i] || '').replace(/\.mp4$/i, '');
     else if (arg === '--publish-only') args.publishOnly = true;
     else if (arg === '--dry-run') args.dryRun = true;
   }
@@ -62,51 +64,96 @@ function findMp4Files(dir) {
   return files;
 }
 
-function downloadLatestArtifact(runId) {
+function downloadLatestArtifact(runId, outputName) {
   const repo = 'kodelzepeto/reels-factory';
+  if (!outputName) throw new Error('publish-only requires --output-name.');
+
+  function listArtifacts(id) {
+    const output = execFileSync(
+      'gh',
+      ['api', `repos/${repo}/actions/runs/${id}/artifacts`, '--jq', '.artifacts[] | select(.expired == false and .size_in_bytes > 0) | [.name,.size_in_bytes] | @tsv'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    return output.split(/\r?\n/).filter(Boolean).map((line) => {
+      const [name, size] = line.split('\t');
+      return { name, size: Number(size || 0) };
+    });
+  }
+
   let id = runId;
+  let artifactName = '';
+  const normalizedOutput = outputName.toLowerCase().replace(/\.mp4$/i, '');
 
   if (!id) {
-    let output;
+    let runsOutput;
     try {
-      output = execFileSync(
+      runsOutput = execFileSync(
         'gh',
-        ['run', 'list', '--workflow', 'render.yml', '--status', 'success', '--limit', '1', '--json', 'databaseId', '--repo', repo],
+        ['run', 'list', '--workflow', 'render.yml', '--status', 'success', '--limit', '20', '--json', 'databaseId', '--repo', repo],
         { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
       );
     } catch (err) {
       throw new Error(`Unable to query successful render.yml runs: ${err.stderr?.toString().trim() || err.message}`);
     }
-    const runs = JSON.parse(output);
-    id = runs[0]?.databaseId ? String(runs[0].databaseId) : '';
+
+    let runs;
+    try {
+      runs = JSON.parse(runsOutput);
+    } catch {
+      throw new Error('Unable to parse workflow run metadata while matching artifacts.');
+    }
+
+    for (const run of runs) {
+      const candidateId = String(run.databaseId || '');
+      if (!candidateId) continue;
+      let artifacts;
+      try {
+        artifacts = listArtifacts(candidateId);
+      } catch {
+        continue;
+      }
+      const match = artifacts.find((artifact) =>
+        artifact.name.toLowerCase().includes(normalizedOutput)
+      );
+      if (match) {
+        id = candidateId;
+        artifactName = match.name;
+        break;
+      }
+    }
+  } else {
+    const artifacts = listArtifacts(id);
+    const match = artifacts.find((artifact) =>
+      artifact.name.toLowerCase().includes(normalizedOutput)
+    );
+    if (match) artifactName = match.name;
   }
 
-  if (!id) throw new Error('No successful render.yml workflow run with a downloadable artifact was found.');
+  if (!id) {
+    throw new Error(`No successful render.yml run has a matching, non-empty artifact for output name "${outputName}".`);
+  }
+  if (!artifactName) {
+    throw new Error(`Workflow run ${id} has no matching artifact for output name "${outputName}".`);
+  }
 
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), `reels-publish-${id}-`));
   try {
-    execFileSync('gh', ['run', 'download', id, '--repo', repo, '--dir', tempDir], { stdio: 'inherit' });
+    execFileSync(
+      'gh',
+      ['run', 'download', id, '--repo', repo, '--name', artifactName, '--dir', tempDir],
+      { stdio: 'inherit' }
+    );
   } catch (err) {
     fs.rmSync(tempDir, { recursive: true, force: true });
-    throw new Error(`Unable to download artifact from workflow run ${id}: ${err.message}`);
+    throw new Error(`Unable to download matching artifact "${artifactName}" from workflow run ${id}: ${err.message}`);
   }
 
-  let mp4s = findMp4Files(tempDir);
-  if (!mp4s.length) {
-    try {
-      execFileSync(
-        'gh',
-        ['release', 'download', 'latest-render', '--repo', repo, '--pattern', '*.mp4', '--dir', tempDir],
-        { stdio: 'inherit' }
-      );
-      mp4s = findMp4Files(tempDir);
-    } catch (err) {
-      // The release fallback is optional; report the original artifact condition below.
-    }
-  }
+  const mp4s = findMp4Files(tempDir).filter((file) =>
+    path.basename(file).toLowerCase().replace(/\.mp4$/i, '').includes(normalizedOutput)
+  );
   if (!mp4s.length) {
     fs.rmSync(tempDir, { recursive: true, force: true });
-    throw new Error(`Workflow run ${id} did not contain an .mp4 artifact and release latest-render had no MP4.`);
+    throw new Error(`Downloaded artifact "${artifactName}" from run ${id} contains no .mp4 file for output name "${outputName}".`);
   }
   return { tempDir, video: mp4s[0], runId: id };
 }
@@ -131,10 +178,13 @@ async function main() {
 
   let tempDir = '';
   let videoPath = args.video;
+  if (!args.outputName && args.content) {
+    args.outputName = path.basename(args.content, path.extname(args.content));
+  }
 
   if (args.publishOnly && !args.dryRun && (!videoPath || !fs.existsSync(videoPath))) {
     console.log('[publish] --publish-only: downloading latest successful workflow artifact...');
-    const downloaded = downloadLatestArtifact(args.runId);
+    const downloaded = downloadLatestArtifact(args.runId, args.outputName);
     tempDir = downloaded.tempDir;
     videoPath = downloaded.video;
     console.log(`[publish] Using artifact from run ${downloaded.runId}: ${videoPath}`);

@@ -189,6 +189,7 @@ jobs:
           if [ "${{ steps.render_inputs.outputs.publish_only }}" = "true" ]; then
             node scripts/publish/index.mjs \
               --publish-only \
+              --output-name "${OUTPUT_NAME}" \
               --content "${CONTENT_FILE}" \
               --targets "${PUBLISH_TARGETS}" \
               $DRY_FLAG
