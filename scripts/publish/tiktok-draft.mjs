@@ -47,22 +47,46 @@ export async function publishTikTokDraft({ videoPath, content, dryRun }) {
       }),
     });
 
+    const tokenText = await tokenRes.text();
+    let tokenData = {};
+    try {
+      tokenData = tokenText ? JSON.parse(tokenText) : {};
+    } catch {
+      // Preserve plain-text provider detail below.
+    }
+
     if (!tokenRes.ok) {
-      const errText = await tokenRes.text();
+      let detail = tokenText;
+      try {
+        detail = JSON.stringify(tokenData);
+      } catch {}
+      detail = detail
+        .replaceAll(clientSecret, '[REDACTED]')
+        .replaceAll(refreshToken, '[REDACTED]')
+        .replaceAll(clientKey, '[REDACTED]')
+        .slice(0, 300);
       return {
         platform,
         status: 'failed',
-        detail: `TikTok token refresh failed (${tokenRes.status}): ${errText.slice(0, 200)}`,
+        detail: `TikTok token refresh failed (HTTP ${tokenRes.status}): ${detail || 'empty provider response'}`,
       };
     }
 
-    const tokenData = await tokenRes.json();
     const accessToken = tokenData.access_token;
     if (!accessToken) {
+      let detail = tokenText;
+      try {
+        detail = JSON.stringify(tokenData);
+      } catch {}
+      detail = detail
+        .replaceAll(clientSecret, '[REDACTED]')
+        .replaceAll(refreshToken, '[REDACTED]')
+        .replaceAll(clientKey, '[REDACTED]')
+        .slice(0, 300);
       return {
         platform,
         status: 'failed',
-        detail: 'Missing access_token in TikTok OAuth response',
+        detail: `TikTok response returned HTTP ${tokenRes.status} without access_token: ${detail || 'empty provider response'}`,
       };
     }
 

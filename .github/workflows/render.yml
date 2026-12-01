@@ -44,6 +44,11 @@ on:
         type: boolean
         required: false
         default: false
+      publish_only:
+        description: Skip rendering and publish from the latest successful workflow artifact
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   render:
@@ -64,6 +69,7 @@ jobs:
             echo "content_file=${{ inputs.content_file }}" >> "$GITHUB_OUTPUT"
             echo "output_name=${{ inputs.output_name }}" >> "$GITHUB_OUTPUT"
             echo "publish_targets=${{ inputs.publish_targets }}" >> "$GITHUB_OUTPUT"
+            echo "publish_only=${{ inputs.publish_only }}" >> "$GITHUB_OUTPUT"
           else
             CHANGED_EPISODE=$(git diff-tree --no-commit-id --name-only -r HEAD | grep '^episodes/.*\.json$' | head -n 1)
             if [ -z "$CHANGED_EPISODE" ]; then
@@ -73,6 +79,7 @@ jobs:
             echo "content_file=$CHANGED_EPISODE" >> "$GITHUB_OUTPUT"
             echo "output_name=$(basename "$CHANGED_EPISODE" .json)" >> "$GITHUB_OUTPUT"
             echo "publish_targets=none" >> "$GITHUB_OUTPUT"
+            echo "publish_only=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Setup Node.js
@@ -85,15 +92,18 @@ jobs:
         run: npm ci
 
       - name: Cache Remotion browser
+        if: steps.render_inputs.outputs.publish_only != 'true'
         uses: actions/cache@v4
         with:
           path: node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('package.json') }}
 
       - name: Ensure Remotion browser
+        if: steps.render_inputs.outputs.publish_only != 'true'
         run: npx remotion browser ensure
 
       - name: Cache voiceover audio
+        if: steps.render_inputs.outputs.publish_only != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -103,15 +113,18 @@ jobs:
           key: ${{ runner.os }}-elevenlabs-v2-${{ hashFiles(steps.render_inputs.outputs.content_file) }}
 
       - name: Generate Default Audio Assets
+        if: steps.render_inputs.outputs.publish_only != 'true'
         run: npm run audio:assets
 
       - name: Generate Voiceover (ElevenLabs)
+        if: steps.render_inputs.outputs.publish_only != 'true'
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
         run: node scripts/generate-voice.mjs "$CONTENT_FILE"
 
       - name: Render MP4 video
+        if: steps.render_inputs.outputs.publish_only != 'true'
         env:
           COMPOSITION: ${{ steps.render_inputs.outputs.composition }}
           CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
@@ -121,6 +134,7 @@ jobs:
           npx remotion render src/index.ts "$COMPOSITION" "out/${OUTPUT_NAME}.mp4" --props="./${CONTENT_FILE}"
 
       - name: Upload rendered MP4 artifact
+        if: steps.render_inputs.outputs.publish_only != 'true'
         env:
           OUTPUT_NAME: ${{ steps.render_inputs.outputs.output_name }}
         uses: actions/upload-artifact@v4
@@ -133,6 +147,7 @@ jobs:
         id: release_asset
         if: >-
           github.event_name == 'workflow_dispatch' &&
+          steps.render_inputs.outputs.publish_only != 'true' &&
           (steps.render_inputs.outputs.publish_targets == 'all' || contains(steps.render_inputs.outputs.publish_targets, 'instagram')) &&
           inputs.publish_dry_run != true
         env:
@@ -148,6 +163,7 @@ jobs:
       - name: Publish Video to Platforms
         if: github.event_name == 'workflow_dispatch' && steps.render_inputs.outputs.publish_targets != 'none'
         env:
+          GH_TOKEN: ${{ github.token }}
           POSTZEN_API_KEY: ${{ secrets.POSTZEN_API_KEY }}
           POSTZEN_API_URL: ${{ secrets.POSTZEN_API_URL }}
           POSTZEN_ACCOUNT_ID: ${{ secrets.POSTZEN_ACCOUNT_ID }}
@@ -170,8 +186,16 @@ jobs:
           if [ -n "$VIDEO_URL" ]; then
             URL_FLAG="--video-url $VIDEO_URL"
           fi
-          node scripts/publish/index.mjs \
-            --video "out/${OUTPUT_NAME}.mp4" \
-            --content "${CONTENT_FILE}" \
-            --targets "${PUBLISH_TARGETS}" \
-            $URL_FLAG $DRY_FLAG
+          if [ "${{ steps.render_inputs.outputs.publish_only }}" = "true" ]; then
+            node scripts/publish/index.mjs \
+              --publish-only \
+              --content "${CONTENT_FILE}" \
+              --targets "${PUBLISH_TARGETS}" \
+              $DRY_FLAG
+          else
+            node scripts/publish/index.mjs \
+              --video "out/${OUTPUT_NAME}.mp4" \
+              --content "${CONTENT_FILE}" \
+              --targets "${PUBLISH_TARGETS}" \
+              $URL_FLAG $DRY_FLAG
+          fi

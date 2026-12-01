@@ -59,14 +59,40 @@ export async function publishYouTubeShorts({ videoPath, content, dryRun }) {
 
     if (!tokenRes.ok) {
       const errText = await tokenRes.text();
+      let detail = errText;
+      try {
+        const parsed = JSON.parse(errText);
+        detail = JSON.stringify(parsed);
+      } catch {
+        // Keep plain-text provider detail if the response is not JSON.
+      }
+      detail = detail
+        .replaceAll(clientSecret, '[REDACTED]')
+        .replaceAll(refreshToken, '[REDACTED]')
+        .replaceAll(clientId, '[REDACTED]')
+        .slice(0, 300);
       return {
         platform,
         status: 'failed',
-        detail: `OAuth token exchange failed (${tokenRes.status}): ${errText.slice(0, 200)}`,
+        detail: `OAuth token exchange failed (HTTP ${tokenRes.status}): ${detail || 'empty provider response'}`,
       };
     }
 
-    const { access_token: accessToken } = await tokenRes.json();
+    const tokenData = await tokenRes.json();
+    const accessToken = tokenData.access_token;
+    if (!accessToken) {
+      const responseText = JSON.stringify(tokenData)
+        .replaceAll(clientSecret, '[REDACTED]')
+        .replaceAll(refreshToken, '[REDACTED]')
+        .replaceAll(clientId, '[REDACTED]')
+        .slice(0, 300);
+      return {
+        platform,
+        status: 'failed',
+        detail: `OAuth token exchange returned HTTP ${tokenRes.status} without access_token: ${responseText}`,
+      };
+    }
+
     const videoBuffer = fs.readFileSync(videoPath);
 
     const initRes = await fetch(

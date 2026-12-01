@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import { publishInstagramPostzen } from './instagram-postzen.mjs';
 import { publishYouTubeShorts } from './youtube-shorts.mjs';
 import { publishTikTokDraft } from './tiktok-draft.mjs';
@@ -29,10 +31,12 @@ function loadDotEnv(envPath) {
 function parseArgs(argv) {
   const args = {
     video: '',
-    content: '',
+    content: 'episodes/ep01-knight-capital.json',
     targets: 'none',
     videoUrl: '',
     dryRun: false,
+    publishOnly: false,
+    runId: '',
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -41,9 +45,70 @@ function parseArgs(argv) {
     else if (arg === '--content') args.content = argv[++i] || '';
     else if (arg === '--targets') args.targets = argv[++i] || 'none';
     else if (arg === '--video-url') args.videoUrl = argv[++i] || '';
+    else if (arg === '--run-id') args.runId = argv[++i] || '';
+    else if (arg === '--publish-only') args.publishOnly = true;
     else if (arg === '--dry-run') args.dryRun = true;
   }
   return args;
+}
+
+function findMp4Files(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...findMp4Files(full));
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.mp4')) files.push(full);
+  }
+  return files;
+}
+
+function downloadLatestArtifact(runId) {
+  const repo = 'kodelzepeto/reels-factory';
+  let id = runId;
+
+  if (!id) {
+    let output;
+    try {
+      output = execFileSync(
+        'gh',
+        ['run', 'list', '--workflow', 'render.yml', '--status', 'success', '--limit', '1', '--json', 'databaseId', '--repo', repo],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+      );
+    } catch (err) {
+      throw new Error(`Unable to query successful render.yml runs: ${err.stderr?.toString().trim() || err.message}`);
+    }
+    const runs = JSON.parse(output);
+    id = runs[0]?.databaseId ? String(runs[0].databaseId) : '';
+  }
+
+  if (!id) throw new Error('No successful render.yml workflow run with a downloadable artifact was found.');
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), `reels-publish-${id}-`));
+  try {
+    execFileSync('gh', ['run', 'download', id, '--repo', repo, '--dir', tempDir], { stdio: 'inherit' });
+  } catch (err) {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+    throw new Error(`Unable to download artifact from workflow run ${id}: ${err.message}`);
+  }
+
+  let mp4s = findMp4Files(tempDir);
+  if (!mp4s.length) {
+    try {
+      execFileSync(
+        'gh',
+        ['release', 'download', 'latest-render', '--repo', repo, '--pattern', '*.mp4', '--dir', tempDir],
+        { stdio: 'inherit' }
+      );
+      mp4s = findMp4Files(tempDir);
+    } catch (err) {
+      // The release fallback is optional; report the original artifact condition below.
+    }
+  }
+  if (!mp4s.length) {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+    throw new Error(`Workflow run ${id} did not contain an .mp4 artifact and release latest-render had no MP4.`);
+  }
+  return { tempDir, video: mp4s[0], runId: id };
 }
 
 async function main() {
@@ -64,62 +129,81 @@ async function main() {
           .map((t) => t.trim())
           .filter(Boolean);
 
-  if (!args.video || !fs.existsSync(args.video)) {
-    console.error(`[publish] Video file not found: ${args.video}`);
-    process.exit(1);
+  let tempDir = '';
+  let videoPath = args.video;
+
+  if (args.publishOnly && !args.dryRun && (!videoPath || !fs.existsSync(videoPath))) {
+    console.log('[publish] --publish-only: downloading latest successful workflow artifact...');
+    const downloaded = downloadLatestArtifact(args.runId);
+    tempDir = downloaded.tempDir;
+    videoPath = downloaded.video;
+    console.log(`[publish] Using artifact from run ${downloaded.runId}: ${videoPath}`);
   }
 
-  if (!args.content || !fs.existsSync(args.content)) {
-    console.error(`[publish] Content JSON not found: ${args.content}`);
-    process.exit(1);
-  }
-
-  const content = JSON.parse(fs.readFileSync(args.content, 'utf8'));
-  const results = [];
-
-  for (const target of targetList) {
-    if (target === 'instagram') {
-      results.push(
-        await publishInstagramPostzen({
-          content,
-          videoUrl: args.videoUrl,
-          dryRun: args.dryRun,
-        })
-      );
-    } else if (target === 'youtube') {
-      results.push(
-        await publishYouTubeShorts({
-          videoPath: args.video,
-          content,
-          dryRun: args.dryRun,
-        })
-      );
-    } else if (target === 'tiktok') {
-      results.push(
-        await publishTikTokDraft({
-          videoPath: args.video,
-          content,
-          dryRun: args.dryRun,
-        })
-      );
-    } else {
-      results.push({
-        platform: target,
-        status: 'skipped',
-        detail: `Unknown target "${target}"`,
-      });
+  try {
+    if (!args.dryRun && (!videoPath || !fs.existsSync(videoPath))) {
+      console.error(`[publish] Video file not found: ${videoPath || '(missing --video)'}`);
+      process.exitCode = 1;
+      return;
     }
-  }
 
-  console.log('\n=== Multi-Platform Publish Summary ===');
-  for (const r of results) {
-    console.log(`- ${r.platform.padEnd(10)} | ${r.status.padEnd(9)} | ${r.detail}`);
-  }
-  console.log('======================================\n');
+    if (!args.content || !fs.existsSync(args.content)) {
+      console.error(`[publish] Content JSON not found: ${args.content}`);
+      process.exitCode = 1;
+      return;
+    }
 
-  const hasFailure = results.some((r) => r.status === 'failed');
-  if (hasFailure) {
-    process.exit(1);
+    const content = JSON.parse(fs.readFileSync(args.content, 'utf8'));
+    const results = [];
+
+    for (const target of targetList) {
+      if (target === 'instagram') {
+        results.push(
+          await publishInstagramPostzen({
+            content,
+            videoUrl: args.videoUrl,
+            dryRun: args.dryRun,
+          })
+        );
+      } else if (target === 'youtube') {
+        results.push(
+          await publishYouTubeShorts({
+            videoPath,
+            content,
+            dryRun: args.dryRun,
+          })
+        );
+      } else if (target === 'tiktok') {
+        results.push(
+          await publishTikTokDraft({
+            videoPath,
+            content,
+            dryRun: args.dryRun,
+          })
+        );
+      } else {
+        results.push({
+          platform: target,
+          status: 'skipped',
+          detail: `Unknown target "${target}"`,
+        });
+      }
+    }
+
+    console.log('\n=== Multi-Platform Publish Summary ===');
+    for (const r of results) {
+      console.log(`- ${r.platform.padEnd(10)} | ${r.status.padEnd(9)} | ${r.detail}`);
+    }
+    console.log('======================================\n');
+
+    const hasFailure = results.some((r) => r.status === 'failed');
+    if (hasFailure) {
+      process.exit(1);
+    }
+  } finally {
+    if (tempDir) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
   }
 }
 
