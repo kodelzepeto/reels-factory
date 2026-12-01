@@ -1,0 +1,49 @@
+{
+  "badge": "TECH STORY",
+  "hookTitle": "1 Server Terlewat, Rugi Rp 7 Triliun",
+  "hookSubtitle": "Kisah nyata bug deployment tercepat di Wall Street (45 menit)",
+  "points": [
+    "Knight Capital deploy update ke 8 server trading, tapi 1 server terlewat",
+    "Flag fitur lama aktif kembali dan memicu order otomatis tanpa henti",
+    "Dalam 45 menit perusahaan rugi $440 juta dan nyaris bangkrut"
+  ],
+  "ctaTitle": "Selalu Otomatiskan Deployment Checklist-mu",
+  "ctaHandle": "@kodelzepeto",
+  "accentColor": "#38bdf8",
+  "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
+  "voiceoverScript": "Satu server lupa di-update, perusahaan rugi tujuh triliun rupiah dalam empat puluh lima menit. Tahun dua ribu dua belas, Knight Capital melakukan deploy ke delapan server, tapi satu server terlewat. Kode lama aktif lagi dan mengirim ribuan order salah. Pelajarannya: selalu otomatiskan deployment-mu!",
+  "bgmFile": "audio/bgm-default.wav",
+  "bgmVolume": 0.11,
+  "enableSubtitles": true,
+  "enableSfx": true,
+  "social": {
+    "instagram": {
+      "enabled": true,
+      "caption": "1 server lupa di-update, rugi Rp 7 triliun dalam 45 menit. Pelajaran mahal soal deployment automation di dunia engineering.",
+      "hashtags": [
+        "#techstory",
+        "#cybersecurity",
+        "#programming",
+        "#codingindonesia"
+      ],
+      "commentTrigger": "DISKUSI"
+    },
+    "youtube": {
+      "enabled": true,
+      "title": "1 Server Terlewat, Rugi Rp 7 Triliun dalam 45 Menit #Shorts",
+      "description": "Kisah nyata insiden Knight Capital tahun 2012: satu server tidak ikut ter-update saat deployment dan memicu kerugian $440 juta dalam 45 menit.\n\n#Shorts #teknologi #cybersecurity #programming",
+      "tags": [
+        "teknologi",
+        "cybersecurity",
+        "programming",
+        "knight capital",
+        "shorts"
+      ],
+      "privacyStatus": "private"
+    },
+    "tiktok": {
+      "enabled": true,
+      "caption": "1 server lupa di-update, rugi 7 triliun dalam 45 menit #tech #coding #cybersecurity"
+    }
+  }
+}

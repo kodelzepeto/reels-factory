@@ -14,10 +14,28 @@ on:
         description: Output MP4 file name (without .mp4)
         required: false
         default: reels-output
+      publish_targets:
+        description: Target platforms to publish
+        type: choice
+        required: false
+        default: none
+        options:
+          - none
+          - all
+          - instagram
+          - youtube
+          - tiktok
+      publish_dry_run:
+        description: Validate publish payloads without sending live requests
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       OUTPUT_NAME: ${{ github.event.inputs.output_name || 'reels-output' }}
 
@@ -71,3 +89,46 @@ jobs:
           name: ${{ env.OUTPUT_NAME }}
           path: out/*.mp4
           retention-days: 3
+
+      - name: Create Public Video URL (GitHub Release Asset)
+        id: release_asset
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          (inputs.publish_targets == 'all' || contains(inputs.publish_targets, 'instagram')) &&
+          inputs.publish_dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view latest-render >/dev/null 2>&1; then
+            gh release create latest-render --prerelease --title "Latest Render Asset" --notes "Rolling temporary MP4 asset for automated publishing."
+          fi
+          gh release upload latest-render "out/${OUTPUT_NAME}.mp4" --clobber
+          echo "video_url=https://github.com/${{ github.repository }}/releases/download/latest-render/${OUTPUT_NAME}.mp4" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Video to Platforms
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_targets != 'none'
+        env:
+          POSTZEN_API_KEY: ${{ secrets.POSTZEN_API_KEY }}
+          POSTZEN_API_URL: ${{ secrets.POSTZEN_API_URL }}
+          POSTZEN_ACCOUNT_ID: ${{ secrets.POSTZEN_ACCOUNT_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          DRY_FLAG=""
+          if [ "${{ inputs.publish_dry_run }}" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+          VIDEO_URL="${{ steps.release_asset.outputs.video_url }}"
+          URL_FLAG=""
+          if [ -n "$VIDEO_URL" ]; then
+            URL_FLAG="--video-url $VIDEO_URL"
+          fi
+          node scripts/publish/index.mjs \
+            --video "out/${OUTPUT_NAME}.mp4" \
+            --content episodes/ep01-knight-capital.json \
+            --targets "${{ inputs.publish_targets }}" \
+            $URL_FLAG $DRY_FLAG
