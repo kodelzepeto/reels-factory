@@ -1,5 +1,62 @@
 {
+  "badge": "TECH STORY",
   "ctaHandle": "@coredev.group",
+  "ctaTitle": "JOIN NOW",
+  "hookSubtitle": "Explore the Core ecosystem that powers next‑gen tech",
+  "hookTitle": "THE FUTURE OF DEVELOPMENT",
   "logoPath": "assets/core-dev-group-logo.jpg",
-  "voiceId": "TX3LPaxmHKxFdv7VOQHJ"
+  "points": [
+    "Real‑time analytics with CoreTrace",
+    "Automation via CoreCOD",
+    "Seamless commerce with CorePOS"
+  ],
+  "scenes": [
+    {
+      "badge": "CORE DEV GROUP",
+      "stamp": "LIVE",
+      "subtitle": "The Next Generation of Development",
+      "title": "Welcome to the Future",
+      "type": "case_intro",
+      "weight": 20
+    },
+    {
+      "bullets": [
+        "CoreTrace – Real‑time System Analytics",
+        "CoreCOD – Advanced Code Automation",
+        "CorePOS – Seamless Point of Sale",
+        "LogiKode – Modular Code Libraries",
+        "EV‑Specs – Enterprise Vehicle Specifications"
+      ],
+      "label": "Ecosystem",
+      "title": "Core Ecosystem",
+      "type": "fact_card",
+      "weight": 50
+    },
+    {
+      "ctaPill": "Explore",
+      "handle": "@coredev.group",
+      "label": "CTA",
+      "question": "Ready to join?",
+      "type": "lesson_cta",
+      "weight": 30
+    }
+  ],
+  "social": {
+    "instagram": {
+      "privacyStatus": "private"
+    },
+    "tiktok": {
+      "privacyStatus": "private"
+    },
+    "youtube": {
+      "privacyStatus": "private"
+    }
+  },
+  "voiceId": "n7534fCgBXcPEM82JQYu",
+  "voiceSettings": {
+    "similarity_boost": 0.8,
+    "stability": 0.4,
+    "style": 0.6
+  },
+  "voiceoverScript": "Neon lights flicker as we step into the Core Dev universe. Meet CoreTrace, CoreCOD, CorePOS, LogiKode, and EV‑Specs – the backbone of tomorrow’s tech. Dive into real‑time analytics, automate your code, sell effortlessly, modularize your libraries, and shape enterprise vehicles. The future is now. Are you ready to build with us?"
 }
