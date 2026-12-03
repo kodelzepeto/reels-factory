@@ -93,6 +93,19 @@ const calculateTechMetadata: CalculateMetadataFunction<TechStoryTemplateProps> =
     subtitles = [];
   }
 
+  let sceneVisuals: Record<string, string> = {};
+  try {
+    const visRes = await fetch(staticFile('generated/active-manifest.json'));
+    if (visRes.ok) {
+      const manifest = await visRes.json();
+      if (manifest && typeof manifest.scenes === 'object') {
+        sceneVisuals = manifest.scenes;
+      }
+    }
+  } catch {
+    sceneVisuals = {};
+  }
+
   const bgmPath = props.bgmFile || 'audio/bgm-default.wav';
   const [hasBgm, hasSfx] = await Promise.all([
     assetExists(bgmPath),
@@ -101,7 +114,7 @@ const calculateTechMetadata: CalculateMetadataFunction<TechStoryTemplateProps> =
 
   return {
     durationInFrames,
-    props: { ...props, hasVoiceover, subtitles, hasBgm, hasSfx },
+    props: { ...props, hasVoiceover, subtitles, hasBgm, hasSfx, sceneVisuals },
   };
 };
 

@@ -125,6 +125,12 @@ jobs:
           CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
         run: node scripts/generate-voice.mjs "$CONTENT_FILE"
 
+      - name: Generate Anime Visuals (Pollinations)
+        if: steps.render_inputs.outputs.publish_only != 'true'
+        env:
+          CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
+        run: node scripts/generate-visuals.mjs "$CONTENT_FILE"
+
       - name: Render MP4 video
         if: steps.render_inputs.outputs.publish_only != 'true'
         env:

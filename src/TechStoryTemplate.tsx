@@ -12,7 +12,7 @@ import {
 } from 'remotion';
 import { SubtitleOverlay, SubtitleWord } from './SubtitleOverlay';
 
-type SceneBase = { type: string; weight: number };
+type SceneBase = { type: string; weight: number; animePrompt?: string; visualPath?: string };
 type CaseIntro = SceneBase & { badge: string; title: string; subtitle: string; stamp: string };
 type FactCard = SceneBase & { label: string; title: string; bullets: string[] };
 type DiagramFlow = SceneBase & { label: string; title: string; nodes: string[]; alertIndex: number; caption: string };
@@ -40,6 +40,7 @@ export type TechStoryTemplateProps = {
   hasSfx?: boolean;
   logoPath?: string;
   showLogoWatermark?: boolean;
+  sceneVisuals?: Record<string, string>;
 };
 
 const DEFAULT_LOGO_PATH = 'assets/core-dev-group-logo.jpg';
@@ -51,6 +52,55 @@ function Label({ children, accent }: { children: React.ReactNode; accent: string
     <div style={{ color: accent, fontFamily: mono, fontSize: 24, fontWeight: 800, letterSpacing: 3, textTransform: 'uppercase' }}>
       {children}
     </div>
+  );
+}
+
+function AnimeSceneBackdrop({
+  visualPath,
+  accent,
+  secondaryColor,
+  sceneDuration,
+  index,
+}: {
+  visualPath: string;
+  accent: string;
+  secondaryColor: string;
+  sceneDuration: number;
+  index: number;
+}) {
+  const frame = useCurrentFrame();
+  const progress = interpolate(frame, [0, Math.max(1, sceneDuration - 1)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const zoom = interpolate(progress, [0, 1], index % 2 === 0 ? [1.03, 1.13] : [1.13, 1.03]);
+  const panY = interpolate(progress, [0, 1], index % 2 === 0 ? [-14, 14] : [14, -14]);
+
+  return (
+    <AbsoluteFill style={{ overflow: 'hidden' }}>
+      <Img
+        src={staticFile(visualPath)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          transform: `scale(${zoom}) translateY(${panY}px)`,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(11,17,32,0.45) 0%, rgba(11,17,32,0.52) 45%, rgba(11,17,32,0.92) 78%, rgba(11,17,32,0.98) 100%)',
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          border: `3px solid ${accent}66`,
+          boxShadow: `inset 0 0 54px ${accent}33, inset 0 0 24px ${secondaryColor}26`,
+          pointerEvents: 'none',
+        }}
+      />
+    </AbsoluteFill>
   );
 }
 
@@ -249,6 +299,7 @@ export const TechStoryTemplate: React.FC<TechStoryTemplateProps> = ({
   hasSfx = false,
   logoPath = DEFAULT_LOGO_PATH,
   showLogoWatermark = true,
+  sceneVisuals = {},
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
@@ -305,16 +356,28 @@ export const TechStoryTemplate: React.FC<TechStoryTemplateProps> = ({
         )}
       </div>
 
-      {sceneRanges.map(({ scene, start, duration }, index) => (
-        <Sequence key={`${scene.type}-${index}`} from={start} durationInFrames={duration}>
-          {scene.type === 'case_intro' ? <CaseIntroScene scene={scene as CaseIntro} accent={accentColor} logoPath={logoPath} /> : null}
-          {scene.type === 'fact_card' ? <FactCardScene scene={scene as FactCard} accent={accentColor} /> : null}
-          {scene.type === 'diagram_flow' ? <DiagramFlowScene scene={scene as DiagramFlow} accent={accentColor} /> : null}
-          {scene.type === 'terminal_log' ? <TerminalLogScene scene={scene as TerminalLog} accent={accentColor} /> : null}
-          {scene.type === 'metric_counter' ? <MetricCounterScene scene={scene as MetricCounter} accent={accentColor} /> : null}
-          {scene.type === 'lesson_cta' ? <LessonCtaScene scene={scene as LessonCta} accent={accentColor} handleColor={secondaryColor} logoPath={logoPath} /> : null}
-        </Sequence>
-      ))}
+      {sceneRanges.map(({ scene, start, duration }, index) => {
+        const visualPath = scene.visualPath || sceneVisuals[String(index)];
+        return (
+          <Sequence key={`${scene.type}-${index}`} from={start} durationInFrames={duration}>
+            {visualPath ? (
+              <AnimeSceneBackdrop
+                visualPath={visualPath}
+                accent={accentColor}
+                secondaryColor={secondaryColor}
+                sceneDuration={duration}
+                index={index}
+              />
+            ) : null}
+            {scene.type === 'case_intro' ? <CaseIntroScene scene={scene as CaseIntro} accent={accentColor} logoPath={logoPath} /> : null}
+            {scene.type === 'fact_card' ? <FactCardScene scene={scene as FactCard} accent={accentColor} /> : null}
+            {scene.type === 'diagram_flow' ? <DiagramFlowScene scene={scene as DiagramFlow} accent={accentColor} /> : null}
+            {scene.type === 'terminal_log' ? <TerminalLogScene scene={scene as TerminalLog} accent={accentColor} /> : null}
+            {scene.type === 'metric_counter' ? <MetricCounterScene scene={scene as MetricCounter} accent={accentColor} /> : null}
+            {scene.type === 'lesson_cta' ? <LessonCtaScene scene={scene as LessonCta} accent={accentColor} handleColor={secondaryColor} logoPath={logoPath} /> : null}
+          </Sequence>
+        );
+      })}
 
       {enableSubtitles && subtitles.length > 0 ? <SubtitleOverlay words={subtitles} accentColor={accentColor} /> : null}
     </AbsoluteFill>

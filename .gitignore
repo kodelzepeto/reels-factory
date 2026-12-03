@@ -9,3 +9,4 @@ public/subtitles.json
 public/.voice-hash
 public/audio/bgm-default.wav
 public/audio/whoosh.wav
+public/generated/

@@ -1,65 +1,92 @@
 {
-  "badge": "TECH STORY",
-  "ctaHandle": "@coredev.group",
-  "ctaTitle": "Join the Future",
-  "hookSubtitle": "Core Dev Group launching its full ecosystem in a neon‑lit future",
-  "hookTitle": "Cyber‑Pulse Intro",
-  "logoPath": "assets/core-dev-group-logo.jpg",
+  "badge": "EKOSISTEM TECH",
+  "hookTitle": "5 Produk Nyata Core Dev Group",
+  "hookSubtitle": "Dari latihan security sampai aplikasi kasir dan database EV.",
   "points": [
-    "CoreTrace: real‑time analytics engine",
-    "CoreCOD: zero‑trust code platform",
-    "CorePOS: seamless retail tech",
-    "LogiKode: AI‑powered logistics",
-    "EV‑Specs: electric vehicle compliance"
+    "CoreTrace: latihan web security, bug-hunting, dan cyber forensics",
+    "CoreCOD: ketemuan COD aman dengan GPS check-in 200 meter",
+    "CorePOS: kasir F&B web lengkap dengan stok BOM dan HPP",
+    "LogiKode: belajar coding dan logika bergaya gamifikasi",
+    "EV-Specs: database dan Web API 1.000+ varian mobil listrik"
   ],
-  "scenes": [
-    {
-      "badge": "CORE DEV GROUP",
-      "stamp": "LIVE",
-      "subtitle": "A new era starts",
-      "title": "The Origin",
-      "type": "case_intro",
-      "weight": 20
-    },
-    {
-      "bullets": [
-        "CoreTrace – real‑time analytics",
-        "CoreCOD – zero‑trust code",
-        "CorePOS – seamless retail",
-        "LogiKode – AI logistics",
-        "EV‑Specs – vehicle compliance"
-      ],
-      "label": "Ecosystem",
-      "title": "Core Solutions",
-      "type": "fact_card",
-      "weight": 50
-    },
-    {
-      "ctaPill": "DM @coredev.group",
-      "handle": "@coredev.group",
-      "label": "CALL TO ACTION",
-      "question": "Ready to innovate?",
-      "type": "lesson_cta",
-      "weight": 30
-    }
-  ],
-  "social": {
-    "instagram": {
-      "caption": "🚀 #CoreDevGroup unveils its full ecosystem in a cyber‑punk vision. DM us to join! #DEV"
-    },
-    "tiktok": {
-      "caption": "🚀 #CoreDevGroup unveils its full ecosystem in a cyber‑punk vision. DM us to join! #DEV"
-    },
-    "youtube": {
-      "caption": "🚀 #CoreDevGroup unveils its full ecosystem in a cyber‑punk vision. DM us to join! #DEV",
-      "privacyStatus": "private"
-    }
-  },
+  "ctaTitle": "Eksplor Semua Produk Kami",
+  "ctaHandle": "@coredev.group",
+  "logoPath": "assets/core-dev-group-logo.jpg",
+  "accentColor": "#38bdf8",
+  "secondaryColor": "#f43f5e",
+  "caseTag": "COREDEV • 2026",
   "voiceId": "FGY2WhTYpPnrIDTdsKH5",
   "voiceSettings": {
     "stability": 0.35,
     "similarity_boost": 0.8,
     "style": 0.65
   },
-  "voiceoverScript": "In a neon‑glow future, a team of visionaries called Core Dev Group awakens a new ecosystem. CoreTrace monitors every pulse of data, CoreCOD safeguards your code with zero‑trust logic, and CorePOS powers the next generation of retail. LogiKode streamlines deliveries with AI, while EV‑Specs ensures electric vehicles meet global standards. Together they build a cyber‑punk world of transparency, speed, and resilience. Ready to join the revolution?"
+  "voiceoverScript": "Capek lihat produk tech yang cuma gimmick? Kenalin ekosistem Core Dev Group. Pertama, ada CoreTrace buat kamu yang mau latihan web security, bug-hunting, dan cyber forensics secara interaktif. Kedua, CoreCOD, aplikasi ketemuan aman dengan rekomendasi titik tengah, GPS check-in dua ratus meter, dan reputasi anti-PHP. Ketiga, CorePOS, aplikasi kasir F&B berbasis web lengkap dengan stok BOM, hitungan HPP, dan struk WhatsApp. Keempat, LogiKode buat belajar logika coding pakai XP, streak, dan kuis interaktif. Terakhir, EV-Specs, database dan Web API lebih dari seribu varian mobil listrik global. Penasaran mau coba yang mana? Komen CORE sekarang dan cek core-dev-group.my.id!",
+  "bgmFile": "audio/bgm-default.wav",
+  "bgmVolume": 0.09,
+  "enableSubtitles": true,
+  "enableSfx": true,
+  "scenes": [
+    {
+      "type": "case_intro",
+      "weight": 18,
+      "badge": "CORE DEV GROUP",
+      "title": "5 Produk Nyata Ekosistem Kami",
+      "subtitle": "Dibangun untuk developer, pebisnis, dan komunitas tech Indonesia.",
+      "stamp": "RESMI",
+      "animePrompt": "cyberpunk anime tech founder standing in a dark neon server room with cyan and magenta holographic screens, sharp anime art style, high detail, vertical 9:16"
+    },
+    {
+      "type": "fact_card",
+      "weight": 28,
+      "label": "SECURITY & COD AMAN",
+      "title": "CoreTrace & CoreCOD",
+      "bullets": [
+        "CoreTrace: latihan web security, bug-hunting & cyber forensics",
+        "CoreCOD: titik tengah aman, GPS check-in 200m & Digital Deal Card",
+        "Reputasi anti-PHP dan chat negosiasi langsung"
+      ],
+      "animePrompt": "anime cybersecurity engineer girl with glowing glasses inspecting holographic security code and neon GPS map radar in dark futuristic studio, cyberpunk anime aesthetic, vertical 9:16"
+    },
+    {
+      "type": "fact_card",
+      "weight": 34,
+      "label": "BISNIS, CODING & EV",
+      "title": "CorePOS, LogiKode & EV-Specs",
+      "bullets": [
+        "CorePOS: kasir F&B web (BOM, HPP/margin, blind shift, PWA)",
+        "LogiKode: belajar coding gamifikasi dengan XP, streak & kuis",
+        "EV-Specs: database & Web API 1.000+ varian mobil listrik"
+      ],
+      "animePrompt": "anime software developer typing on holographic keyboard surrounded by futuristic coffee shop POS display, coding XP badges, and sleek electric car blueprint hologram, cyberpunk neon anime style, vertical 9:16"
+    },
+    {
+      "type": "lesson_cta",
+      "weight": 20,
+      "label": "COBA SEKARANG",
+      "question": "Produk mana yang paling pengen kamu coba duluan?",
+      "ctaPill": "Komen CORE • core-dev-group.my.id",
+      "handle": "@coredev.group",
+      "animePrompt": "confident cyberpunk anime tech creator pointing forward with glowing Core Dev neon emblem behind, futuristic Jakarta night skyline, vibrant cyan and rose lighting, anime key visual, vertical 9:16"
+    }
+  ],
+  "social": {
+    "instagram": {
+      "enabled": true,
+      "caption": "5 produk nyata dalam satu ekosistem Core Dev Group — dari latihan web security sampai kasir F&B dan database EV. Kunjungi core-dev-group.my.id!",
+      "commentTrigger": "CORE",
+      "hashtags": ["#CoreDevGroup", "#DeveloperIndonesia", "#WebSecurity", "#TechIndonesia", "#SaaS"]
+    },
+    "tiktok": {
+      "enabled": true,
+      "caption": "5 produk nyata Core Dev Group untuk developer dan bisnis Indonesia. Komen CORE kalau mau link demonya!"
+    },
+    "youtube": {
+      "enabled": true,
+      "title": "5 Produk Ekosistem Core Dev Group Indonesia #Shorts",
+      "description": "Kenalan dengan CoreTrace, CoreCOD, CorePOS, LogiKode, dan EV-Specs di https://core-dev-group.my.id",
+      "tags": ["CoreDevGroup", "DeveloperIndonesia", "TechIndonesia", "Shorts"],
+      "privacyStatus": "private"
+    }
+  }
 }
