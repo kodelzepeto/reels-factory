@@ -1,54 +1,57 @@
 {
   "badge": "TECH STORY",
   "ctaHandle": "@coredev.group",
-  "ctaTitle": "JOIN NOW",
-  "hookSubtitle": "Explore the Core ecosystem that powers next‑gen tech",
-  "hookTitle": "THE FUTURE OF DEVELOPMENT",
+  "ctaTitle": "Join the Future",
+  "hookSubtitle": "Core Dev Group launching its full ecosystem in a neon‑lit future",
+  "hookTitle": "Cyber‑Pulse Intro",
   "logoPath": "assets/core-dev-group-logo.jpg",
   "points": [
-    "Real‑time analytics with CoreTrace",
-    "Automation via CoreCOD",
-    "Seamless commerce with CorePOS"
+    "CoreTrace: real‑time analytics engine",
+    "CoreCOD: zero‑trust code platform",
+    "CorePOS: seamless retail tech",
+    "LogiKode: AI‑powered logistics",
+    "EV‑Specs: electric vehicle compliance"
   ],
   "scenes": [
     {
       "badge": "CORE DEV GROUP",
       "stamp": "LIVE",
-      "subtitle": "The Next Generation of Development",
-      "title": "Welcome to the Future",
+      "subtitle": "A new era starts",
+      "title": "The Origin",
       "type": "case_intro",
       "weight": 20
     },
     {
       "bullets": [
-        "CoreTrace – Real‑time System Analytics",
-        "CoreCOD – Advanced Code Automation",
-        "CorePOS – Seamless Point of Sale",
-        "LogiKode – Modular Code Libraries",
-        "EV‑Specs – Enterprise Vehicle Specifications"
+        "CoreTrace – real‑time analytics",
+        "CoreCOD – zero‑trust code",
+        "CorePOS – seamless retail",
+        "LogiKode – AI logistics",
+        "EV‑Specs – vehicle compliance"
       ],
       "label": "Ecosystem",
-      "title": "Core Ecosystem",
+      "title": "Core Solutions",
       "type": "fact_card",
       "weight": 50
     },
     {
-      "ctaPill": "Explore",
+      "ctaPill": "DM @coredev.group",
       "handle": "@coredev.group",
-      "label": "CTA",
-      "question": "Ready to join?",
+      "label": "CALL TO ACTION",
+      "question": "Ready to innovate?",
       "type": "lesson_cta",
       "weight": 30
     }
   ],
   "social": {
     "instagram": {
-      "privacyStatus": "private"
+      "caption": "🚀 #CoreDevGroup unveils its full ecosystem in a cyber‑punk vision. DM us to join! #DEV"
     },
     "tiktok": {
-      "privacyStatus": "private"
+      "caption": "🚀 #CoreDevGroup unveils its full ecosystem in a cyber‑punk vision. DM us to join! #DEV"
     },
     "youtube": {
+      "caption": "🚀 #CoreDevGroup unveils its full ecosystem in a cyber‑punk vision. DM us to join! #DEV",
       "privacyStatus": "private"
     }
   },
@@ -58,5 +61,5 @@
     "stability": 0.4,
     "style": 0.6
   },
-  "voiceoverScript": "Neon lights flicker as we step into the Core Dev universe. Meet CoreTrace, CoreCOD, CorePOS, LogiKode, and EV‑Specs – the backbone of tomorrow’s tech. Dive into real‑time analytics, automate your code, sell effortlessly, modularize your libraries, and shape enterprise vehicles. The future is now. Are you ready to build with us?"
+  "voiceoverScript": "In a neon‑glow future, a team of visionaries called Core Dev Group awakens a new ecosystem. CoreTrace monitors every pulse of data, CoreCOD safeguards your code with zero‑trust logic, and CorePOS powers the next generation of retail. LogiKode streamlines deliveries with AI, while EV‑Specs ensures electric vehicles meet global standards. Together they build a cyber‑punk world of transparency, speed, and resilience. Ready to join the revolution?"
 }
