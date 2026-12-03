@@ -55,11 +55,11 @@
       "privacyStatus": "private"
     }
   },
-  "voiceId": "n7534fCgBXcPEM82JQYu",
+  "voiceId": "FGY2WhTYpPnrIDTdsKH5",
   "voiceSettings": {
+    "stability": 0.35,
     "similarity_boost": 0.8,
-    "stability": 0.4,
-    "style": 0.6
+    "style": 0.65
   },
   "voiceoverScript": "In a neon‑glow future, a team of visionaries called Core Dev Group awakens a new ecosystem. CoreTrace monitors every pulse of data, CoreCOD safeguards your code with zero‑trust logic, and CorePOS powers the next generation of retail. LogiKode streamlines deliveries with AI, while EV‑Specs ensures electric vehicles meet global standards. Together they build a cyber‑punk world of transparency, speed, and resilience. Ready to join the revolution?"
 }
