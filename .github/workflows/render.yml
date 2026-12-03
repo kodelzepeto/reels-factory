@@ -141,7 +141,7 @@ jobs:
         with:
           name: ${{ env.OUTPUT_NAME }}
           path: out/*.mp4
-          retention-days: 3
+          retention-days: 5
 
       - name: Create Public Video URL (GitHub Release Asset)
         id: release_asset

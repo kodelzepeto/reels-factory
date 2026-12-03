@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Img,
   Sequence,
   interpolate,
   spring,
@@ -29,6 +30,47 @@ export type ReelsTemplateProps = {
   enableSfx?: boolean;
   hasBgm?: boolean;
   hasSfx?: boolean;
+  logoPath?: string;
+  showLogoWatermark?: boolean;
+};
+
+const DEFAULT_LOGO_PATH = 'assets/core-dev-group-logo.jpg';
+
+const BrandLogo: React.FC<{
+  logoPath: string;
+  accentColor: string;
+  size?: number;
+}> = ({ logoPath, accentColor, size = 104 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const progress = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const scale = interpolate(progress, [0, 1], [0.85, 1]);
+
+  return (
+    <div
+      style={{
+        opacity: progress,
+        transform: `scale(${scale})`,
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.24),
+        overflow: 'hidden',
+        border: `2px solid ${accentColor}66`,
+        backgroundColor: '#0f172a',
+        boxShadow: `0 14px 36px rgba(0, 0, 0, 0.45), 0 0 24px ${accentColor}22`,
+        flexShrink: 0,
+      }}
+    >
+      <Img
+        src={staticFile(logoPath)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+        }}
+      />
+    </div>
+  );
 };
 
 const HookSequence: React.FC<{
@@ -36,7 +78,8 @@ const HookSequence: React.FC<{
   hookTitle: string;
   hookSubtitle: string;
   accentColor: string;
-}> = ({ badge, hookTitle, hookSubtitle, accentColor }) => {
+  logoPath?: string;
+}> = ({ badge, hookTitle, hookSubtitle, accentColor, logoPath }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -63,6 +106,12 @@ const HookSequence: React.FC<{
         padding: '160px 84px 430px 84px',
       }}
     >
+      {logoPath ? (
+        <div style={{ marginBottom: 28 }}>
+          <BrandLogo logoPath={logoPath} accentColor={accentColor} size={96} />
+        </div>
+      ) : null}
+
       <div
         style={{
           transform: `scale(${badgeScale})`,
@@ -188,7 +237,8 @@ const CtaSequence: React.FC<{
   ctaTitle: string;
   ctaHandle: string;
   accentColor: string;
-}> = ({ ctaTitle, ctaHandle, accentColor }) => {
+  logoPath?: string;
+}> = ({ ctaTitle, ctaHandle, accentColor, logoPath }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -212,6 +262,12 @@ const CtaSequence: React.FC<{
         padding: '160px 84px 430px 84px',
       }}
     >
+      {logoPath ? (
+        <div style={{ marginBottom: 36 }}>
+          <BrandLogo logoPath={logoPath} accentColor={accentColor} size={120} />
+        </div>
+      ) : null}
+
       <h2
         style={{
           opacity: titleProgress,
@@ -261,6 +317,8 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
   enableSfx = true,
   hasBgm = false,
   hasSfx = false,
+  logoPath = DEFAULT_LOGO_PATH,
+  showLogoWatermark = true,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
@@ -349,12 +407,36 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
         />
       </div>
 
+      {showLogoWatermark && logoPath ? (
+        <div
+          style={{
+            position: 'absolute',
+            top: 42,
+            right: 54,
+            zIndex: 15,
+            opacity: 0.45,
+            width: 56,
+            height: 56,
+            borderRadius: 14,
+            overflow: 'hidden',
+            border: '1px solid rgba(255, 255, 255, 0.16)',
+            backgroundColor: '#0f172a',
+          }}
+        >
+          <Img
+            src={staticFile(logoPath)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        </div>
+      ) : null}
+
       <Sequence from={0} durationInFrames={hookDuration}>
         <HookSequence
           badge={badge}
           hookTitle={hookTitle}
           hookSubtitle={hookSubtitle}
           accentColor={accentColor}
+          logoPath={logoPath}
         />
       </Sequence>
 
@@ -367,6 +449,7 @@ export const ReelsTemplate: React.FC<ReelsTemplateProps> = ({
           ctaTitle={ctaTitle}
           ctaHandle={ctaHandle}
           accentColor={accentColor}
+          logoPath={logoPath}
         />
       </Sequence>
 

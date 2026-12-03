@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Img,
   Sequence,
   interpolate,
   spring,
@@ -37,7 +38,11 @@ export type TechStoryTemplateProps = {
   subtitles?: SubtitleWord[];
   hasBgm?: boolean;
   hasSfx?: boolean;
+  logoPath?: string;
+  showLogoWatermark?: boolean;
 };
+
+const DEFAULT_LOGO_PATH = 'assets/core-dev-group-logo.jpg';
 
 const mono = '"SFMono-Regular", Consolas, "Liberation Mono", monospace';
 
@@ -71,13 +76,40 @@ function SceneShell({ children, accent }: { children: React.ReactNode; accent: s
   );
 }
 
-function CaseIntroScene({ scene, accent }: { scene: CaseIntro; accent: string }) {
+function BrandLogo({ logoPath, accent, size = 88 }: { logoPath: string; accent: string; size?: number }) {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const progress = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const scale = interpolate(progress, [0, 1], [0.85, 1]);
+  return (
+    <div style={{
+      opacity: progress,
+      transform: `scale(${scale})`,
+      width: size,
+      height: size,
+      borderRadius: Math.round(size * 0.24),
+      overflow: 'hidden',
+      border: `2px solid ${accent}66`,
+      backgroundColor: '#0b1120',
+      boxShadow: `0 12px 32px rgba(0,0,0,0.45), 0 0 20px ${accent}22`,
+    }}>
+      <Img src={staticFile(logoPath)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+    </div>
+  );
+}
+
+function CaseIntroScene({ scene, accent, logoPath }: { scene: CaseIntro; accent: string; logoPath?: string }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const scale = spring({ frame: Math.max(0, frame - 8), fps, config: { damping: 14, stiffness: 120 } });
   return (
     <SceneShell accent={accent}>
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        {logoPath ? (
+          <div style={{ marginBottom: 28 }}>
+            <BrandLogo logoPath={logoPath} accent={accent} size={88} />
+          </div>
+        ) : null}
         <div style={{ alignSelf: 'flex-start', border: `1px solid ${accent}`, color: accent, fontFamily: mono, fontSize: 24, letterSpacing: 2, padding: '14px 22px', marginBottom: 58 }}>
           {scene.badge}
         </div>
@@ -181,13 +213,18 @@ function MetricCounterScene({ scene, accent }: { scene: MetricCounter; accent: s
   );
 }
 
-function LessonCtaScene({ scene, accent, handleColor }: { scene: LessonCta; accent: string; handleColor: string }) {
+function LessonCtaScene({ scene, accent, handleColor, logoPath }: { scene: LessonCta; accent: string; handleColor: string; logoPath?: string }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pill = spring({ frame: Math.max(0, frame - 18), fps, config: { damping: 12, stiffness: 130 } });
   return (
     <SceneShell accent={accent}>
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        {logoPath ? (
+          <div style={{ marginBottom: 32 }}>
+            <BrandLogo logoPath={logoPath} accent={accent} size={104} />
+          </div>
+        ) : null}
         <Label accent={accent}>{scene.label}</Label>
         <h2 style={{ color: '#f8fafc', fontSize: 70, lineHeight: 1.12, letterSpacing: '-0.03em', margin: '42px 0 64px' }}>{scene.question}</h2>
         <div style={{ transform: `scale(${pill})`, alignSelf: 'flex-start', background: accent, color: '#0b1120', borderRadius: 999, padding: '24px 38px', fontSize: 34, fontWeight: 900 }}>{scene.ctaPill}</div>
@@ -210,6 +247,8 @@ export const TechStoryTemplate: React.FC<TechStoryTemplateProps> = ({
   subtitles = [],
   hasBgm = false,
   hasSfx = false,
+  logoPath = DEFAULT_LOGO_PATH,
+  showLogoWatermark = true,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
@@ -257,17 +296,23 @@ export const TechStoryTemplate: React.FC<TechStoryTemplateProps> = ({
       </div>
       <div style={{ position: 'absolute', top: 46, left: 80, right: 80, zIndex: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ color: '#e2e8f0', fontFamily: mono, fontSize: 23, fontWeight: 800, letterSpacing: 2 }}>{caseTag}</div>
-        <div style={{ width: 92, height: 92, border: `2px solid ${accentColor}`, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: accentColor, fontFamily: mono, fontSize: 20 }}>DOC</div>
+        {showLogoWatermark && logoPath ? (
+          <div style={{ width: 64, height: 64, borderRadius: 16, overflow: 'hidden', border: `2px solid ${accentColor}55`, opacity: 0.78, backgroundColor: '#0b1120' }}>
+            <Img src={staticFile(logoPath)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </div>
+        ) : (
+          <div style={{ width: 92, height: 92, border: `2px solid ${accentColor}`, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: accentColor, fontFamily: mono, fontSize: 20 }}>DOC</div>
+        )}
       </div>
 
       {sceneRanges.map(({ scene, start, duration }, index) => (
         <Sequence key={`${scene.type}-${index}`} from={start} durationInFrames={duration}>
-          {scene.type === 'case_intro' ? <CaseIntroScene scene={scene as CaseIntro} accent={accentColor} /> : null}
+          {scene.type === 'case_intro' ? <CaseIntroScene scene={scene as CaseIntro} accent={accentColor} logoPath={logoPath} /> : null}
           {scene.type === 'fact_card' ? <FactCardScene scene={scene as FactCard} accent={accentColor} /> : null}
           {scene.type === 'diagram_flow' ? <DiagramFlowScene scene={scene as DiagramFlow} accent={accentColor} /> : null}
           {scene.type === 'terminal_log' ? <TerminalLogScene scene={scene as TerminalLog} accent={accentColor} /> : null}
           {scene.type === 'metric_counter' ? <MetricCounterScene scene={scene as MetricCounter} accent={accentColor} /> : null}
-          {scene.type === 'lesson_cta' ? <LessonCtaScene scene={scene as LessonCta} accent={accentColor} handleColor={secondaryColor} /> : null}
+          {scene.type === 'lesson_cta' ? <LessonCtaScene scene={scene as LessonCta} accent={accentColor} handleColor={secondaryColor} logoPath={logoPath} /> : null}
         </Sequence>
       ))}
 
