@@ -59,6 +59,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Determine render inputs
         id: render_inputs
@@ -71,7 +73,7 @@ jobs:
             echo "publish_targets=${{ inputs.publish_targets }}" >> "$GITHUB_OUTPUT"
             echo "publish_only=${{ inputs.publish_only }}" >> "$GITHUB_OUTPUT"
           else
-            CHANGED_EPISODE=$(git diff-tree --no-commit-id --name-only -r HEAD | grep '^episodes/.*\.json$' | head -n 1)
+            CHANGED_EPISODE=$(git diff-tree --no-commit-id --name-only -r HEAD | grep '^episodes/.*\.json$' | head -n 1 || true)
             if [ -z "$CHANGED_EPISODE" ]; then
               CHANGED_EPISODE="episodes/ep01-knight-capital.json"
             fi
