@@ -1,0 +1,85 @@
+{
+  "composition": "HybridVtuberTemplate",
+  "voiceId": "FGY2WhTYpPnrIDTdsKH5",
+  "voiceSettings": {
+    "stability": 0.35,
+    "similarity_boost": 0.8,
+    "style": 0.65
+  },
+  "accentColor": "#38bdf8",
+  "secondaryColor": "#6366f1",
+  "logoPath": "assets/core-dev-group-logo.jpg",
+  "enableSubtitles": true,
+  "enableSfx": true,
+  "voiceoverScript": "Kenalan sama Core Dev Group, studio software dan automasi digital dari Indonesia. Kami membangun produk nyata untuk developer dan bisnis. Ada CoreTrace untuk belajar cyber forensics dan bug hunting, CoreCOD untuk ketemuan COD aman dengan validasi GPS, CorePOS buat kasir dan stok F&B, LogiKode untuk latihan coding interaktif, sampai EV-Specs sebagai database mobil listrik global. Semua bisa kamu coba langsung di core-dev-group.my.id.",
+  "scenes": [
+    {
+      "weight": 18,
+      "siteKey": "coredev",
+      "badge": "CORE DEV GROUP",
+      "title": "Studio Software & Automasi Digital Indonesia",
+      "subtitle": "core-dev-group.my.id",
+      "url": "https://core-dev-group.my.id",
+      "expression": "happy"
+    },
+    {
+      "weight": 17,
+      "siteKey": "coretrace",
+      "badge": "CORETRACE",
+      "title": "Lab Cyber Forensics & Bug Hunting",
+      "subtitle": "core-trace.vercel.app",
+      "url": "https://core-trace.vercel.app",
+      "expression": "surprised"
+    },
+    {
+      "weight": 16,
+      "siteKey": "corecod",
+      "badge": "CORECOD",
+      "title": "COD Ketemuan Aman + Validasi GPS",
+      "subtitle": "core-cod.vercel.app",
+      "url": "https://core-cod.vercel.app",
+      "expression": "happy"
+    },
+    {
+      "weight": 16,
+      "siteKey": "corepos",
+      "badge": "COREPOS",
+      "title": "Kasir & Stok BOM F&B Berbasis Web",
+      "subtitle": "core-dev-pos.vercel.app",
+      "url": "https://core-dev-pos.vercel.app",
+      "expression": "neutral"
+    },
+    {
+      "weight": 16,
+      "siteKey": "logikode",
+      "badge": "LOGIKODE",
+      "title": "Belajar Coding & Logika Gamifikasi",
+      "subtitle": "logi-kode.vercel.app",
+      "url": "https://logi-kode.vercel.app",
+      "expression": "happy"
+    },
+    {
+      "weight": 17,
+      "siteKey": "evspecs",
+      "badge": "EV-SPECS",
+      "title": "Database & API Mobil Listrik Global",
+      "subtitle": "ev-specs.vercel.app",
+      "url": "https://ev-specs.vercel.app",
+      "expression": "relaxed"
+    }
+  ],
+  "social": {
+    "instagram": {
+      "caption": "Apa itu Core Dev Group? Dari cyber forensics sampai database EV, semua kami bangun untuk ekosistem tech Indonesia. Kunjungi core-dev-group.my.id!",
+      "hashtags": ["#coredevgroup", "#softwareindonesia", "#webdev", "#techindonesia", "#coding"]
+    },
+    "tiktok": {
+      "uploadAsDraft": true
+    },
+    "youtube": {
+      "title": "Apa Itu Core Dev Group? 5 Produk Software Karya Developer Indonesia #Shorts",
+      "description": "Mengenal Core Dev Group (core-dev-group.my.id): CoreTrace, CoreCOD, CorePOS, LogiKode, dan EV-Specs.",
+      "privacyStatus": "private"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { ReelsTemplate, ReelsTemplateProps } from './ReelsTemplate';
 import { SubtitleWord } from './SubtitleOverlay';
 import defaultContent from '../content.json';
 import { TechStoryTemplate, TechStoryTemplateProps } from './TechStoryTemplate';
+import { HybridVtuberTemplate, HybridVtuberTemplateProps, WebDemoEntry } from './HybridVtuberTemplate';
 import episodeContent from '../episodes/ep01-knight-capital.json';
 
 const FPS = 30;
@@ -118,6 +119,53 @@ const calculateTechMetadata: CalculateMetadataFunction<TechStoryTemplateProps> =
   };
 };
 
+const calculateHybridMetadata: CalculateMetadataFunction<HybridVtuberTemplateProps> = async ({ props }) => {
+  let durationInFrames = 900;
+  let hasVoiceover = false;
+  let subtitles: SubtitleWord[] = [];
+
+  try {
+    const durationSec = await getAudioDurationInSeconds(staticFile('voiceover.mp3'));
+    durationInFrames = Math.ceil((durationSec + 0.8) * FPS);
+    hasVoiceover = true;
+  } catch {
+    durationInFrames = 900;
+  }
+
+  try {
+    const subRes = await fetch(staticFile('subtitles.json'));
+    if (subRes.ok) {
+      const parsed = await subRes.json();
+      if (Array.isArray(parsed)) subtitles = parsed;
+    }
+  } catch {
+    subtitles = [];
+  }
+
+  let webDemos: Record<string, WebDemoEntry> = {};
+  try {
+    const demoRes = await fetch(staticFile('generated/web-demos/manifest.json'));
+    if (demoRes.ok) {
+      const parsed = await demoRes.json();
+      if (parsed && typeof parsed === 'object') webDemos = parsed;
+    }
+  } catch {
+    webDemos = {};
+  }
+
+  const bgmPath = props.bgmFile || 'audio/bgm-default.wav';
+  const [hasBgm, hasSfx, hasVtuberPip] = await Promise.all([
+    assetExists(bgmPath),
+    assetExists('audio/whoosh.wav'),
+    assetExists('generated/vtuber-pip.mp4'),
+  ]);
+
+  return {
+    durationInFrames,
+    props: { ...props, hasVoiceover, subtitles, hasBgm, hasSfx, hasVtuberPip, webDemos },
+  };
+};
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
@@ -140,6 +188,20 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         calculateMetadata={calculateTechMetadata}
         defaultProps={episodeContent as TechStoryTemplateProps}
+      />
+      <Composition
+        id="HybridVtuberTemplate"
+        component={HybridVtuberTemplate}
+        durationInFrames={900}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculateHybridMetadata}
+        defaultProps={{
+          scenes: [
+            { weight: 1, siteKey: 'coredev', badge: 'CORE DEV GROUP', title: 'Studio Software & Automasi Digital' },
+          ],
+        } as HybridVtuberTemplateProps}
       />
     </>
   );

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VTuber 3D Reels Renderer</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/",
+      "@pixiv/three-vrm": "/node_modules/@pixiv/three-vrm/lib/three-vrm.module.min.js"
+    }
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 720px;
+      height: 1280px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, #1e293b 0%, #0f172a 55%, #070b14 100%);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+    #stage {
+      position: absolute;
+      inset: 0;
+      width: 720px;
+      height: 1280px;
+    }
+    .glow-orb {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 520px;
+      height: 520px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(99, 102, 241, 0.08) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    canvas {
+      position: relative;
+      z-index: 2;
+      display: block;
+      width: 720px;
+      height: 1280px;
+    }
+    #top-card {
+      position: absolute;
+      top: 96px;
+      left: 44px;
+      right: 44px;
+      z-index: 10;
+      padding: 18px 22px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: none;
+    }
+    #top-card .badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+    #top-card .title {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.22;
+      color: #f8fafc;
+    }
+    #top-card pre {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #7dd3fc;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #caption-wrap {
+      position: absolute;
+      left: 48px;
+      right: 48px;
+      bottom: 235px;
+      z-index: 12;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #caption {
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1.18;
+      text-align: center;
+      color: #ffffff;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+      letter-spacing: -0.01em;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div class="glow-orb"></div>
+    <div id="top-card">
+      <div class="badge" id="card-badge">CORE DEV GROUP</div>
+      <div class="title" id="card-title"></div>
+      <pre id="card-code" style="display:none"></pre>
+    </div>
+    <div id="caption-wrap"><div id="caption"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+    const params = new URLSearchParams(window.location.search);
+    const isPip = params.get('mode') === 'pip';
+    const W = isPip ? 460 : 720;
+    const H = isPip ? 540 : 1280;
+    if (isPip) {
+      document.documentElement.style.width = `${W}px`;
+      document.documentElement.style.height = `${H}px`;
+      document.body.style.width = `${W}px`;
+      document.body.style.height = `${H}px`;
+      document.getElementById('stage').style.width = `${W}px`;
+      document.getElementById('stage').style.height = `${H}px`;
+      document.getElementById('top-card').style.display = 'none';
+      document.getElementById('caption-wrap').style.display = 'none';
+    }
+
+    const dataRes = await fetch('/spec_runtime.json');
+    const DATA = await dataRes.json();
+    window.DURATION = DATA.duration;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    const stageEl = document.getElementById('stage');
+    renderer.domElement.style.width = `${W}px`;
+    renderer.domElement.style.height = `${H}px`;
+    stageEl.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(isPip ? 24 : 26, W / H, 0.1, 20);
+
+    // Soft anime studio 3-point lighting
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.15);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.45);
+    keyLight.position.set(-1.4, 2.4, 2.6);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    fillLight.position.set(2.0, 1.3, 1.6);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+    rimLight.position.set(0.15, 2.1, -2.2);
+    scene.add(rimLight);
+
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+
+    const gltf = await loader.loadAsync('/model.vrm');
+    const vrm = gltf.userData.vrm;
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.removeUnnecessaryJoints(gltf.scene);
+    if (vrm.meta?.metaVersion === '0') {
+      VRMUtils.rotateVRM0(vrm);
+    }
+    scene.add(vrm.scene);
+
+    // Relax arms from T-pose into natural standing posture
+    const setBoneRot = (name, x = 0, y = 0, z = 0) => {
+      const node = vrm.humanoid?.getNormalizedBoneNode(name);
+      if (node) node.rotation.set(x, y, z);
+    };
+    const restPose = () => {
+      setBoneRot('leftUpperArm', 0.08, 0.05, -1.22);
+      setBoneRot('rightUpperArm', 0.08, -0.05, 1.22);
+      setBoneRot('leftLowerArm', -0.22, 0.12, -0.18);
+      setBoneRot('rightLowerArm', -0.22, -0.12, 0.18);
+      setBoneRot('leftHand', 0, 0, -0.08);
+      setBoneRot('rightHand', 0, 0, 0.08);
+    };
+    restPose();
+    vrm.update(0);
+    vrm.scene.updateMatrixWorld(true);
+
+    // Bust-up / half-body camera framing centered around upperChest/head
+    const headNode = vrm.humanoid?.getNormalizedBoneNode('head');
+    const chestNode = vrm.humanoid?.getNormalizedBoneNode('upperChest') || vrm.humanoid?.getNormalizedBoneNode('chest');
+    const headPos = new THREE.Vector3();
+    const chestPos = new THREE.Vector3();
+    if (headNode) headNode.getWorldPosition(headPos); else headPos.set(0, 1.45, 0);
+    if (chestNode) chestNode.getWorldPosition(chestPos); else chestPos.set(0, 1.22, 0);
+
+    const focusY = isPip
+      ? (headPos.y * 0.65 + chestPos.y * 0.35) + 0.02
+      : (headPos.y * 0.52 + chestPos.y * 0.48) + 0.04;
+    camera.position.set(0, focusY + (isPip ? 0.03 : 0.06), isPip ? 1.02 : 1.68);
+    camera.lookAt(0, focusY + (isPip ? 0.01 : 0.02), 0);
+
+    const availableExprs = new Set(Object.keys(vrm.expressionManager?.expressionMap || {}));
+    const EXPRESSION_MAP = {
+      happy: availableExprs.has('happy') ? 'happy' : 'neutral',
+      angry: availableExprs.has('angry') ? 'angry' : 'neutral',
+      sad: availableExprs.has('sad') ? 'sad' : 'neutral',
+      relaxed: availableExprs.has('relaxed') ? 'relaxed' : (availableExprs.has('happy') ? 'happy' : 'neutral'),
+      surprised: availableExprs.has('surprised') ? 'surprised' : (availableExprs.has('happy') ? 'happy' : 'neutral'),
+      neutral: 'neutral',
+    };
+
+    const VISEMES = ['aa', 'ih', 'ou', 'ee', 'oh'];
+    const charTimings = DATA.charTimings || [];
+    const captions = DATA.captions || [];
+    const scenes = DATA.scenes || [];
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const smoothstep = (e0, e1, x) => {
+      const u = clamp((x - e0) / (e1 - e0), 0, 1);
+      return u * u * (3 - 2 * u);
+    };
+
+    function visemeAt(t) {
+      const weights = { aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
+      let active = null;
+      for (let i = 0; i < charTimings.length; i++) {
+        const c = charTimings[i];
+        if (t >= c.s - 0.02 && t <= c.e + 0.03) {
+          active = c;
+          break;
+        }
+      }
+      if (!active || !active.v) return { weights, speaking: false };
+      const mid = (active.s + active.e) * 0.5;
+      const half = Math.max(0.03, (active.e - active.s) * 0.5 + 0.025);
+      const env = clamp(1 - Math.abs(t - mid) / half, 0, 1);
+      const w = 0.25 + 0.65 * Math.sin(env * Math.PI * 0.5);
+      if (weights[active.v] !== undefined) weights[active.v] = w;
+      return { weights, speaking: true };
+    }
+
+    function blinkAt(t) {
+      const period = 3.6;
+      const local = (t + 0.9) % period;
+      if (local > 0.18) return 0;
+      return Math.sin((local / 0.18) * Math.PI);
+    }
+
+    const cardEl = document.getElementById('top-card');
+    const cardBadge = document.getElementById('card-badge');
+    const cardTitle = document.getElementById('card-title');
+    const cardCode = document.getElementById('card-code');
+    const captionEl = document.getElementById('caption');
+
+    let lastT = 0;
+    window.renderAt = (t) => {
+      const dt = Math.max(0, t - lastT);
+      lastT = t;
+
+      // 1. Find active scene
+      let activeScene = scenes[0] || { expression: 'neutral' };
+      for (const sc of scenes) {
+        if (t >= sc.start && t < sc.end) { activeScene = sc; break; }
+      }
+
+      // 2. Lip-sync & speaking state
+      const { weights: vWeights, speaking } = visemeAt(t);
+
+      // 3. Idle breathing + head sway + subtle gesture
+      restPose();
+      const breath = Math.sin(t * 1.9);
+      const talkAmp = speaking ? 1.0 : 0.35;
+      setBoneRot('spine', breath * 0.015, Math.sin(t * 0.7) * 0.02, 0);
+      setBoneRot('chest', breath * 0.02, 0, 0);
+      setBoneRot(
+        'neck',
+        Math.sin(t * 2.6) * 0.025 * talkAmp,
+        Math.sin(t * 1.15) * 0.045,
+        Math.cos(t * 0.9) * 0.02
+      );
+      setBoneRot(
+        'head',
+        Math.sin(t * 3.1 + 0.5) * 0.03 * talkAmp - 0.02,
+        Math.sin(t * 0.95) * 0.04,
+        Math.cos(t * 0.8) * 0.025
+      );
+      setBoneRot('leftUpperArm', 0.08 + breath * 0.02, 0.05, -1.22 + Math.sin(t * 1.3) * 0.025 * talkAmp);
+      setBoneRot('rightUpperArm', 0.08 + breath * 0.02, -0.05, 1.22 - Math.sin(t * 1.3) * 0.025 * talkAmp);
+
+      // 4. Expressions & Blink
+      if (vrm.expressionManager) {
+        for (const key of ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'neutral']) {
+          if (availableExprs.has(key)) vrm.expressionManager.setValue(key, 0);
+        }
+        const mapped = EXPRESSION_MAP[activeScene.expression || 'neutral'] || 'neutral';
+        const exprWeight = mapped === 'happy' ? 0.55 : mapped === 'neutral' ? 1.0 : 0.75;
+        if (availableExprs.has(mapped)) vrm.expressionManager.setValue(mapped, exprWeight);
+
+        for (const v of VISEMES) {
+          if (availableExprs.has(v)) {
+            const scale = mapped === 'happy' ? 0.78 : 1.0;
+            vrm.expressionManager.setValue(v, vWeights[v] * scale);
+          }
+        }
+        if (availableExprs.has('blink')) {
+          vrm.expressionManager.setValue('blink', blinkAt(t));
+        }
+      }
+
+      vrm.update(dt || 1 / 30);
+      renderer.render(scene, camera);
+
+      // 5. Update top glassmorphism card
+      if (activeScene.overlayTitle) {
+        const fadeIn = smoothstep(activeScene.start, activeScene.start + 0.25, t);
+        cardEl.style.opacity = String(fadeIn);
+        cardEl.style.transform = `translateY(${(1 - fadeIn) * -10}px)`;
+        cardBadge.textContent = activeScene.overlayBadge || 'CORE DEV GROUP';
+        cardTitle.textContent = activeScene.overlayTitle;
+        if (activeScene.overlayCode) {
+          cardCode.style.display = 'block';
+          cardCode.textContent = activeScene.overlayCode;
+        } else {
+          cardCode.style.display = 'none';
+        }
+      } else {
+        cardEl.style.opacity = '0';
+      }
+
+      // 6. Update word-synced Indonesian subtitle
+      let capText = '';
+      for (const c of captions) {
+        if (t >= c.s && t <= c.e) { capText = c.text; break; }
+      }
+      if (capText) {
+        captionEl.textContent = capText;
+        captionEl.style.opacity = '1';
+      } else {
+        captionEl.style.opacity = '0';
+      }
+    };
+
+    window.renderAt(0);
+    window.ready = true;
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "vtuber-engine",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.6.1",
+    "playwright": "^1.65.2",
+    "three": "^0.187.0"
+  }
+}

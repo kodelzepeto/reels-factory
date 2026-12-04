@@ -1,0 +1,133 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const ROOT = process.cwd();
+const VTUBER_PLAYWRIGHT = path.join(ROOT, 'vtuber-engine', 'node_modules', 'playwright');
+const { chromium } = require(fs.existsSync(VTUBER_PLAYWRIGHT) ? VTUBER_PLAYWRIGHT : 'playwright');
+
+const SITES = [
+  { key: 'coredev', title: 'Core Dev Group', url: 'https://core-dev-group.my.id' },
+  { key: 'coretrace', title: 'CoreTrace', url: 'https://core-trace.vercel.app' },
+  { key: 'corecod', title: 'CoreCOD', url: 'https://core-cod.vercel.app' },
+  { key: 'corepos', title: 'CorePOS', url: 'https://core-dev-pos.vercel.app' },
+  { key: 'logikode', title: 'LogiKode', url: 'https://logi-kode.vercel.app' },
+  { key: 'evspecs', title: 'EV-Specs', url: 'https://ev-specs.vercel.app' },
+];
+
+const OUT_DIR = path.join(ROOT, 'public', 'generated', 'web-demos');
+const TMP_VIDEO_DIR = path.join(OUT_DIR, '.tmp-videos');
+
+function resolveChrome() {
+  const candidates = [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    process.env.CHROME_PATH,
+    '/home/kodel/.cache/hyperframes/chrome/chrome-headless-shell/linux-158.0.8127.88/chrome-headless-shell-linux64/chrome-headless-shell',
+    '/opt/google/chrome/chrome',
+  ].filter(Boolean);
+  return candidates.find((p) => fs.existsSync(p));
+}
+
+async function captureSite(browser, site) {
+  const pngPath = path.join(OUT_DIR, `${site.key}.png`);
+  const mp4Path = path.join(OUT_DIR, `${site.key}.mp4`);
+  const context = await browser.newContext({
+    viewport: { width: 1080, height: 1100 },
+    deviceScaleFactor: 1,
+    recordVideo: { dir: TMP_VIDEO_DIR, size: { width: 1080, height: 1100 } },
+  });
+  const page = await context.newPage();
+  let ok = false;
+
+  try {
+    console.log(`[web-demos] Capturing ${site.title} (${site.url})...`);
+    await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: pngPath });
+
+    // Smooth scroll down for a 4-second live web demo clip
+    for (let step = 1; step <= 6; step++) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), step * 260);
+      await page.waitForTimeout(550);
+    }
+    ok = true;
+  } catch (err) {
+    console.warn(`[web-demos] Timeout/error on ${site.url}: ${err?.message || err}`);
+    try {
+      await page.setContent(`
+        <html><body style="margin:0;width:1080px;height:1100px;background:#0f172a;color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+          <div style="font-size:28px;color:#38bdf8;font-weight:700;letter-spacing:3px;">CORE DEV GROUP</div>
+          <div style="font-size:64px;font-weight:900;margin-top:16px;">${site.title}</div>
+          <div style="font-size:28px;color:#94a3b8;margin-top:12px;">${site.url}</div>
+        </body></html>
+      `);
+      await page.screenshot({ path: pngPath });
+    } catch {
+      // ignore
+    }
+  }
+
+  const video = page.video();
+  await context.close();
+
+  if (video) {
+    try {
+      const webmPath = await video.path();
+      if (webmPath && fs.existsSync(webmPath)) {
+        execFileSync('ffmpeg', [
+          '-y', '-v', 'error',
+          '-i', webmPath,
+          '-r', '30',
+          '-vf', 'scale=1080:1100:force_original_aspect_ratio=decrease,pad=1080:1100:(ow-iw)/2:(oh-ih)/2',
+          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p',
+          '-an',
+          mp4Path,
+        ]);
+        fs.rmSync(webmPath, { force: true });
+      }
+    } catch (err) {
+      console.warn(`[web-demos] ffmpeg convert skipped for ${site.key}:`, err?.message || err);
+    }
+  }
+
+  return {
+    key: site.key,
+    title: site.title,
+    url: site.url,
+    ok,
+    image: fs.existsSync(pngPath) ? `generated/web-demos/${site.key}.png` : '',
+    video: fs.existsSync(mp4Path) ? `generated/web-demos/${site.key}.mp4` : '',
+  };
+}
+
+async function main() {
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.mkdirSync(TMP_VIDEO_DIR, { recursive: true });
+
+  const exePath = resolveChrome();
+  const browser = await chromium.launch({
+    ...(exePath ? { executablePath: exePath } : {}),
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
+
+  const manifest = {};
+  try {
+    for (const site of SITES) {
+      const entry = await captureSite(browser, site);
+      manifest[site.key] = entry;
+    }
+  } finally {
+    await browser.close();
+    fs.rmSync(TMP_VIDEO_DIR, { recursive: true, force: true });
+  }
+
+  fs.writeFileSync(path.join(OUT_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  console.log(`[web-demos] Wrote ${path.join(OUT_DIR, 'manifest.json')}`);
+}
+
+main().catch((err) => {
+  console.error('[web-demos] ERROR:', err);
+  process.exit(1);
+});

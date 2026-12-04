@@ -6,6 +6,7 @@ build/
 .env*
 public/voiceover.mp3
 public/subtitles.json
+public/alignment.json
 public/.voice-hash
 public/audio/bgm-default.wav
 public/audio/whoosh.wav

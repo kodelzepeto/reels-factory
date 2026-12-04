@@ -9,6 +9,7 @@ on:
       - episodes/**
       - src/**
       - scripts/**
+      - vtuber-engine/**
   workflow_dispatch:
     inputs:
       composition:
@@ -17,6 +18,7 @@ on:
         required: false
         default: TechStoryTemplate
         options:
+          - HybridVtuberTemplate
           - TechStoryTemplate
           - ReelsTemplate
       content_file:
@@ -77,7 +79,8 @@ jobs:
             if [ -z "$CHANGED_EPISODE" ]; then
               CHANGED_EPISODE="episodes/ep01-knight-capital.json"
             fi
-            echo "composition=TechStoryTemplate" >> "$GITHUB_OUTPUT"
+            COMP=$(node -e "const fs=require('fs');const f=process.argv[1];try{const j=JSON.parse(fs.readFileSync(f,'utf8'));console.log(j.composition||'TechStoryTemplate')}catch{console.log('TechStoryTemplate')}" "$CHANGED_EPISODE")
+            echo "composition=$COMP" >> "$GITHUB_OUTPUT"
             echo "content_file=$CHANGED_EPISODE" >> "$GITHUB_OUTPUT"
             echo "output_name=$(basename "$CHANGED_EPISODE" .json)" >> "$GITHUB_OUTPUT"
             echo "publish_targets=none" >> "$GITHUB_OUTPUT"
@@ -111,8 +114,15 @@ jobs:
           path: |
             public/voiceover.mp3
             public/subtitles.json
+            public/alignment.json
             public/.voice-hash
-          key: ${{ runner.os }}-elevenlabs-v2-${{ hashFiles(steps.render_inputs.outputs.content_file) }}
+          key: ${{ runner.os }}-elevenlabs-v3-${{ hashFiles(steps.render_inputs.outputs.content_file) }}
+
+      - name: Install vtuber-engine & Playwright Chromium
+        if: steps.render_inputs.outputs.publish_only != 'true' && steps.render_inputs.outputs.composition == 'HybridVtuberTemplate'
+        run: |
+          npm --prefix vtuber-engine install --no-audit --no-fund
+          npx --prefix vtuber-engine playwright install chromium
 
       - name: Generate Default Audio Assets
         if: steps.render_inputs.outputs.publish_only != 'true'
@@ -125,8 +135,19 @@ jobs:
           CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
         run: node scripts/generate-voice.mjs "$CONTENT_FILE"
 
+      - name: Capture Live Web Demos (Playwright)
+        if: steps.render_inputs.outputs.publish_only != 'true' && steps.render_inputs.outputs.composition == 'HybridVtuberTemplate'
+        run: node scripts/capture-web-demos.mjs
+
+      - name: Render 3D VTuber PiP (Three.js + VRM SwiftShader)
+        if: steps.render_inputs.outputs.publish_only != 'true' && steps.render_inputs.outputs.composition == 'HybridVtuberTemplate'
+        env:
+          GL: swiftshader
+          CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
+        run: node vtuber-engine/build_pip.mjs "$CONTENT_FILE"
+
       - name: Generate Anime Visuals (Pollinations)
-        if: steps.render_inputs.outputs.publish_only != 'true'
+        if: steps.render_inputs.outputs.publish_only != 'true' && steps.render_inputs.outputs.composition != 'HybridVtuberTemplate'
         env:
           CONTENT_FILE: ${{ steps.render_inputs.outputs.content_file }}
         run: node scripts/generate-visuals.mjs "$CONTENT_FILE"

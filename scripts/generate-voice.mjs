@@ -130,16 +130,18 @@ async function main() {
   const publicDir = path.join(rootDir, 'public');
   const audioPath = path.join(publicDir, 'voiceover.mp3');
   const subtitlesPath = path.join(publicDir, 'subtitles.json');
+  const alignmentPath = path.join(publicDir, 'alignment.json');
   const hashPath = path.join(publicDir, '.voice-hash');
 
   const hash = crypto
     .createHash('sha256')
-    .update(`v3-story-timestamps:${voiceoverScript}|${voiceId}|${MODEL_ID}|${JSON.stringify(voiceSettings)}`)
+    .update(`v4-story-timestamps:${voiceoverScript}|${voiceId}|${MODEL_ID}|${JSON.stringify(voiceSettings)}`)
     .digest('hex');
 
   if (
     fs.existsSync(audioPath) &&
     fs.existsSync(subtitlesPath) &&
+    fs.existsSync(alignmentPath) &&
     fs.existsSync(hashPath) &&
     fs.readFileSync(hashPath, 'utf8').trim() === hash
   ) {
@@ -195,6 +197,7 @@ async function main() {
   fs.mkdirSync(publicDir, { recursive: true });
   fs.writeFileSync(audioPath, audioBuffer);
   fs.writeFileSync(subtitlesPath, `${JSON.stringify(words, null, 2)}\n`);
+  fs.writeFileSync(alignmentPath, `${JSON.stringify(alignment || {})}\n`);
   fs.writeFileSync(hashPath, `${hash}\n`);
 
   const sizeKb = (fs.statSync(audioPath).size / 1024).toFixed(1);
