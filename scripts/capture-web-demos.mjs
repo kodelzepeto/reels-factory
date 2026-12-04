@@ -9,7 +9,7 @@ const VTUBER_PLAYWRIGHT = path.join(ROOT, 'vtuber-engine', 'node_modules', 'play
 const { chromium } = require(fs.existsSync(VTUBER_PLAYWRIGHT) ? VTUBER_PLAYWRIGHT : 'playwright');
 
 const SITES = [
-  { key: 'coredev', title: 'Core Dev Group', url: 'https://core-dev-group.my.id' },
+  { key: 'coredev', title: 'Core Dev Group', url: 'https://core-dev-group.my.id', fallbackUrl: 'https://kodelz.vercel.app' },
   { key: 'coretrace', title: 'CoreTrace', url: 'https://core-trace.vercel.app' },
   { key: 'corecod', title: 'CoreCOD', url: 'https://core-cod.vercel.app' },
   { key: 'corepos', title: 'CorePOS', url: 'https://core-dev-pos.vercel.app' },
@@ -18,7 +18,33 @@ const SITES = [
 ];
 
 const OUT_DIR = path.join(ROOT, 'public', 'generated', 'web-demos');
+const LOCAL_ASSETS_DIR = path.join(ROOT, 'public', 'assets', 'web-demos');
 const TMP_VIDEO_DIR = path.join(OUT_DIR, '.tmp-videos');
+
+const CF_MARKERS = [
+  'performing security verification',
+  'just a moment',
+  'verify you are human',
+  'checking your browser',
+];
+
+async function isCloudflareChallenge(page) {
+  try {
+    const title = (await page.title()).toLowerCase();
+    const text = (await page.evaluate(() => document.body?.innerText || '')).toLowerCase();
+    return CF_MARKERS.some((m) => title.includes(m) || text.includes(m));
+  } catch {
+    return false;
+  }
+}
+
+function findLocalDemoAsset(key) {
+  for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
+    const p = path.join(LOCAL_ASSETS_DIR, `${key}${ext}`);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
 
 function resolveChrome() {
   const candidates = [
@@ -44,7 +70,20 @@ async function captureSite(browser, site) {
   try {
     console.log(`[web-demos] Capturing ${site.title} (${site.url})...`);
     await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForTimeout(1800);
+    await page.waitForTimeout(2000);
+
+    if (await isCloudflareChallenge(page)) {
+      console.warn(`[web-demos] Cloudflare challenge detected on ${site.url}`);
+      if (site.fallbackUrl) {
+        console.log(`[web-demos] Falling back to ${site.fallbackUrl}...`);
+        await page.goto(site.fallbackUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
+        await page.waitForTimeout(1800);
+      }
+      if (await isCloudflareChallenge(page) || !site.fallbackUrl) {
+        throw new Error('Cloudflare challenge blocked live capture');
+      }
+    }
+
     await page.screenshot({ path: pngPath });
 
     // Smooth scroll down for a 4-second live web demo clip
@@ -54,25 +93,30 @@ async function captureSite(browser, site) {
     }
     ok = true;
   } catch (err) {
-    console.warn(`[web-demos] Timeout/error on ${site.url}: ${err?.message || err}`);
-    try {
-      await page.setContent(`
-        <html><body style="margin:0;width:1080px;height:1100px;background:#0f172a;color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
-          <div style="font-size:28px;color:#38bdf8;font-weight:700;letter-spacing:3px;">CORE DEV GROUP</div>
-          <div style="font-size:64px;font-weight:900;margin-top:16px;">${site.title}</div>
-          <div style="font-size:28px;color:#94a3b8;margin-top:12px;">${site.url}</div>
-        </body></html>
-      `);
-      await page.screenshot({ path: pngPath });
-    } catch {
-      // ignore
+    console.warn(`[web-demos] Fallback triggered for ${site.url}: ${err?.message || err}`);
+    const localAsset = findLocalDemoAsset(site.key);
+    if (localAsset) {
+      fs.copyFileSync(localAsset, pngPath);
+    } else {
+      try {
+        await page.setContent(`
+          <html><body style="margin:0;width:1080px;height:1100px;background:radial-gradient(circle at 30% 20%,#1e293b 0%,#0f172a 55%,#050811 100%);color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+            <div style="font-size:28px;color:#38bdf8;font-weight:700;letter-spacing:3px;">CORE DEV GROUP</div>
+            <div style="font-size:64px;font-weight:900;margin-top:16px;">${site.title}</div>
+            <div style="font-size:28px;color:#94a3b8;margin-top:12px;">${site.url}</div>
+          </body></html>
+        `);
+        await page.screenshot({ path: pngPath });
+      } catch {
+        // ignore
+      }
     }
   }
 
   const video = page.video();
   await context.close();
 
-  if (video) {
+  if (video && ok) {
     try {
       const webmPath = await video.path();
       if (webmPath && fs.existsSync(webmPath)) {

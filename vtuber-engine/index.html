@@ -137,15 +137,20 @@
 
     const params = new URLSearchParams(window.location.search);
     const isPip = params.get('mode') === 'pip';
-    const W = isPip ? 460 : 720;
-    const H = isPip ? 540 : 1280;
+    const W = isPip ? 640 : 720;
+    const H = isPip ? 760 : 1280;
     if (isPip) {
       document.documentElement.style.width = `${W}px`;
       document.documentElement.style.height = `${H}px`;
+      document.documentElement.style.background = 'transparent';
       document.body.style.width = `${W}px`;
       document.body.style.height = `${H}px`;
+      document.body.style.background = 'transparent';
       document.getElementById('stage').style.width = `${W}px`;
       document.getElementById('stage').style.height = `${H}px`;
+      document.getElementById('stage').style.background = 'transparent';
+      const orb = document.querySelector('.glow-orb');
+      if (orb) orb.style.display = 'none';
       document.getElementById('top-card').style.display = 'none';
       document.getElementById('caption-wrap').style.display = 'none';
     }
@@ -155,6 +160,7 @@
     window.DURATION = DATA.duration;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setClearColor(0x000000, 0);
     renderer.setSize(W, H);
     renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -163,10 +169,11 @@
     const stageEl = document.getElementById('stage');
     renderer.domElement.style.width = `${W}px`;
     renderer.domElement.style.height = `${H}px`;
+    renderer.domElement.style.background = 'transparent';
     stageEl.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(isPip ? 24 : 26, W / H, 0.1, 20);
+    const camera = new THREE.PerspectiveCamera(isPip ? 28 : 26, W / H, 0.1, 20);
 
     // Soft anime studio 3-point lighting
     const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.15);
@@ -202,10 +209,10 @@
       if (node) node.rotation.set(x, y, z);
     };
     const restPose = () => {
-      setBoneRot('leftUpperArm', 0.08, 0.05, -1.22);
-      setBoneRot('rightUpperArm', 0.08, -0.05, 1.22);
-      setBoneRot('leftLowerArm', -0.22, 0.12, -0.18);
-      setBoneRot('rightLowerArm', -0.22, -0.12, 0.18);
+      setBoneRot('leftUpperArm', 0.14, 0.08, -1.25);
+      setBoneRot('rightUpperArm', 0.14, -0.08, 1.25);
+      setBoneRot('leftLowerArm', -0.35, 0.18, -0.15);
+      setBoneRot('rightLowerArm', -0.35, -0.18, 0.15);
       setBoneRot('leftHand', 0, 0, -0.08);
       setBoneRot('rightHand', 0, 0, 0.08);
     };
@@ -213,18 +220,21 @@
     vrm.update(0);
     vrm.scene.updateMatrixWorld(true);
 
-    // Bust-up / half-body camera framing centered around upperChest/head
+    // Waist-to-head framing in PiP so hands & gestures are clearly visible
     const headNode = vrm.humanoid?.getNormalizedBoneNode('head');
     const chestNode = vrm.humanoid?.getNormalizedBoneNode('upperChest') || vrm.humanoid?.getNormalizedBoneNode('chest');
+    const hipsNode = vrm.humanoid?.getNormalizedBoneNode('hips');
     const headPos = new THREE.Vector3();
     const chestPos = new THREE.Vector3();
+    const hipsPos = new THREE.Vector3();
     if (headNode) headNode.getWorldPosition(headPos); else headPos.set(0, 1.45, 0);
     if (chestNode) chestNode.getWorldPosition(chestPos); else chestPos.set(0, 1.22, 0);
+    if (hipsNode) hipsNode.getWorldPosition(hipsPos); else hipsPos.set(0, 0.92, 0);
 
     const focusY = isPip
-      ? (headPos.y * 0.65 + chestPos.y * 0.35) + 0.02
+      ? (headPos.y * 0.42 + chestPos.y * 0.38 + hipsPos.y * 0.20) + 0.03
       : (headPos.y * 0.52 + chestPos.y * 0.48) + 0.04;
-    camera.position.set(0, focusY + (isPip ? 0.03 : 0.06), isPip ? 1.02 : 1.68);
+    camera.position.set(0, focusY + (isPip ? 0.04 : 0.06), isPip ? 1.56 : 1.68);
     camera.lookAt(0, focusY + (isPip ? 0.01 : 0.02), 0);
 
     const availableExprs = new Set(Object.keys(vrm.expressionManager?.expressionMap || {}));
@@ -294,26 +304,59 @@
       // 2. Lip-sync & speaking state
       const { weights: vWeights, speaking } = visemeAt(t);
 
-      // 3. Idle breathing + head sway + subtle gesture
+      // 3. Idle breathing + expressive head sway + alternating presenter hand gestures
       restPose();
       const breath = Math.sin(t * 1.9);
-      const talkAmp = speaking ? 1.0 : 0.35;
-      setBoneRot('spine', breath * 0.015, Math.sin(t * 0.7) * 0.02, 0);
-      setBoneRot('chest', breath * 0.02, 0, 0);
+      const talkAmp = speaking ? 1.0 : 0.25;
+      const mouthEnergy = speaking ? Math.max(vWeights.aa, vWeights.ih, vWeights.ou, vWeights.ee, vWeights.oh) : 0.15;
+
+      // Alternate right & left hand emphasis while speaking
+      const rWave = Math.max(0, Math.sin(t * 1.65)) * talkAmp;
+      const lWave = Math.max(0, -Math.sin(t * 1.65)) * talkAmp;
+      const bob = Math.sin(t * 4.2) * 0.08 * mouthEnergy;
+
+      setBoneRot('spine', breath * 0.018, Math.sin(t * 0.75) * 0.035, Math.cos(t * 0.6) * 0.015);
+      setBoneRot('chest', breath * 0.022, Math.sin(t * 0.9) * 0.025 * talkAmp, 0);
       setBoneRot(
         'neck',
-        Math.sin(t * 2.6) * 0.025 * talkAmp,
-        Math.sin(t * 1.15) * 0.045,
-        Math.cos(t * 0.9) * 0.02
+        Math.sin(t * 2.6) * 0.03 * talkAmp,
+        Math.sin(t * 1.15) * 0.055,
+        Math.cos(t * 0.9) * 0.028
       );
       setBoneRot(
         'head',
-        Math.sin(t * 3.1 + 0.5) * 0.03 * talkAmp - 0.02,
-        Math.sin(t * 0.95) * 0.04,
-        Math.cos(t * 0.8) * 0.025
+        Math.sin(t * 3.1 + 0.5) * 0.04 * talkAmp - 0.02,
+        Math.sin(t * 0.95) * 0.05,
+        Math.cos(t * 0.8) * 0.035
       );
-      setBoneRot('leftUpperArm', 0.08 + breath * 0.02, 0.05, -1.22 + Math.sin(t * 1.3) * 0.025 * talkAmp);
-      setBoneRot('rightUpperArm', 0.08 + breath * 0.02, -0.05, 1.22 - Math.sin(t * 1.3) * 0.025 * talkAmp);
+
+      setBoneRot(
+        'rightUpperArm',
+        0.14 - 0.42 * rWave - bob * 0.4,
+        -0.08 - 0.14 * rWave,
+        1.25 - 0.20 * rWave + Math.sin(t * 1.3) * 0.02
+      );
+      setBoneRot(
+        'rightLowerArm',
+        -0.35 - 0.62 * rWave - bob,
+        -0.18 - 0.25 * rWave,
+        0.15 + 0.12 * rWave
+      );
+      setBoneRot('rightHand', -0.06 - 0.18 * rWave, 0.08 * rWave, 0.08 + Math.sin(t * 3.4) * 0.1 * rWave);
+
+      setBoneRot(
+        'leftUpperArm',
+        0.14 - 0.36 * lWave - bob * 0.35,
+        0.08 + 0.14 * lWave,
+        -1.25 + 0.20 * lWave - Math.sin(t * 1.3) * 0.02
+      );
+      setBoneRot(
+        'leftLowerArm',
+        -0.35 - 0.54 * lWave - bob * 0.8,
+        0.18 + 0.25 * lWave,
+        -0.15 - 0.12 * lWave
+      );
+      setBoneRot('leftHand', -0.06 - 0.16 * lWave, -0.08 * lWave, -0.08 - Math.sin(t * 3.4) * 0.1 * lWave);
 
       // 4. Expressions & Blink
       if (vrm.expressionManager) {

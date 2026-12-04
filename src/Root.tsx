@@ -157,7 +157,7 @@ const calculateHybridMetadata: CalculateMetadataFunction<HybridVtuberTemplatePro
   const [hasBgm, hasSfx, hasVtuberPip] = await Promise.all([
     assetExists(bgmPath),
     assetExists('audio/whoosh.wav'),
-    assetExists('generated/vtuber-pip.mp4'),
+    assetExists('generated/vtuber-pip.webm'),
   ]);
 
   return {

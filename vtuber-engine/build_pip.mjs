@@ -110,20 +110,20 @@ async function main() {
   fs.symlinkSync(DEFAULT_VRM, path.join(workDir, "model.vrm"));
   fs.writeFileSync(path.join(workDir, "spec_runtime.json"), JSON.stringify({ duration, charTimings, captions: [], scenes }), "utf8");
 
-  const outMp4 = path.join(generatedDir, "vtuber-pip.mp4");
+  const outWebm = path.join(generatedDir, "vtuber-pip.webm");
   const env = { ...process.env };
   if (!env.GL) env.GL = "swiftshader";
 
-  console.log(`[vtuber-pip] Rendering 460x540 VTuber PiP (${duration.toFixed(2)}s @ 30fps)...`);
-  const r = spawnSync("node", [path.join(ENGINE_DIR, "render.mjs"), workDir, outMp4, "30", "pip"], {
+  console.log(`[vtuber-pip] Rendering 640x760 transparent VTuber PiP (${duration.toFixed(2)}s @ 30fps)...`);
+  const r = spawnSync("node", [path.join(ENGINE_DIR, "render.mjs"), workDir, outWebm, "30", "pip"], {
     cwd: ENGINE_DIR,
     env,
     stdio: "inherit",
   });
-  if (r.status !== 0 || !fs.existsSync(outMp4)) {
+  if (r.status !== 0 || !fs.existsSync(outWebm)) {
     throw new Error(`vtuber-pip render failed with status ${r.status}`);
   }
-  console.log(`[vtuber-pip] Saved ${outMp4}`);
+  console.log(`[vtuber-pip] Saved ${outWebm}`);
 }
 
 main().catch((err) => {

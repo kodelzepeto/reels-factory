@@ -337,26 +337,25 @@ export const HybridVtuberTemplate: React.FC<HybridVtuberTemplateProps> = ({
         </span>
       </div>
 
-      {/* 3D VTuber Presenter PiP Window (Bottom-Right) */}
+      {/* 3D VTuber Presenter Transparent Overlay (Bottom-Right, OBS Streamer Style) */}
       {hasVtuberPip ? (
         <div
           style={{
             position: 'absolute',
-            right: 40,
-            bottom: 185,
-            width: 330,
-            height: 388,
-            borderRadius: 28,
-            overflow: 'hidden',
-            background: '#0b1222',
-            border: `2px solid ${accentColor}`,
-            boxShadow: `0 18px 44px rgba(2, 6, 23, 0.85), 0 0 28px ${accentColor}44`,
+            right: -24,
+            bottom: 90,
+            width: 520,
+            height: 618,
+            pointerEvents: 'none',
+            filter: 'drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55))',
+            zIndex: 10,
           }}
         >
           <OffthreadVideo
-            src={staticFile('generated/vtuber-pip.mp4')}
+            src={staticFile('generated/vtuber-pip.webm')}
             muted
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            transparent
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
           />
         </div>
       ) : null}
@@ -371,6 +370,7 @@ export const HybridVtuberTemplate: React.FC<HybridVtuberTemplateProps> = ({
             left: 0,
             right: hasVtuberPip ? 340 : 0,
             pointerEvents: 'none',
+            zIndex: 20,
           }}
         >
           <SubtitleOverlay words={subtitles} accentColor={accentColor} />

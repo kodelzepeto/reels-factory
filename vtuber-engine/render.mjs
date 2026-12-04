@@ -11,8 +11,9 @@ if (!projectDir || !outMp4) {
 }
 
 const isPip = modeArg === "pip" || process.env.VTUBER_MODE === "pip";
-const W = isPip ? 460 : 720;
-const H = isPip ? 540 : 1280;
+const W = isPip ? 640 : 720;
+const H = isPip ? 760 : 1280;
+const isWebm = outMp4.toLowerCase().endsWith(".webm");
 
 const ENGINE_DIR = path.dirname(new URL(import.meta.url).pathname);
 const fps = Number(fpsArg || 30);
@@ -77,18 +78,33 @@ const duration = await page.evaluate(() => window.DURATION);
 const totalFrames = Math.max(1, Math.ceil(duration * fps));
 console.log(`[vtuber-render] Rendering ${totalFrames} frames (${duration.toFixed(2)}s @ ${fps}fps, ${W}x${H})...`);
 
-const ff = spawn("ffmpeg", [
-  "-y", "-v", "error",
-  "-f", "image2pipe", "-framerate", String(fps),
-  "-c:v", "png", "-i", "-",
-  "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
-  outMp4,
-], { stdio: ["pipe", "inherit", "inherit"] });
+const ffArgs = isWebm
+  ? [
+      "-y", "-v", "error",
+      "-f", "image2pipe", "-framerate", String(fps),
+      "-c:v", "png", "-i", "-",
+      "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0",
+      "-b:v", "0", "-crf", "28", "-deadline", "realtime", "-cpu-used", "4",
+      outMp4,
+    ]
+  : [
+      "-y", "-v", "error",
+      "-f", "image2pipe", "-framerate", String(fps),
+      "-c:v", "png", "-i", "-",
+      "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+      outMp4,
+    ];
+
+const ff = spawn("ffmpeg", ffArgs, { stdio: ["pipe", "inherit", "inherit"] });
 
 const t0 = Date.now();
 for (let n = 0; n < totalFrames; n++) {
   await page.evaluate((t) => window.renderAt(t), n / fps);
-  const buf = await page.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, type: "png" });
+  const buf = await page.screenshot({
+    clip: { x: 0, y: 0, width: W, height: H },
+    type: "png",
+    omitBackground: isPip || isWebm,
+  });
   if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
   if (n % 30 === 0) {
     console.log(`frame ${n}/${totalFrames} (${((Date.now() - t0) / (n + 1)).toFixed(0)} ms/frame)`);
