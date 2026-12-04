@@ -118,6 +118,12 @@ jobs:
             public/.voice-hash
           key: ${{ runner.os }}-elevenlabs-v3-${{ hashFiles(steps.render_inputs.outputs.content_file) }}
 
+      - name: Install ffmpeg
+        if: steps.render_inputs.outputs.publish_only != 'true' && steps.render_inputs.outputs.composition == 'HybridVtuberTemplate'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Install vtuber-engine & Playwright Chromium
         if: steps.render_inputs.outputs.publish_only != 'true' && steps.render_inputs.outputs.composition == 'HybridVtuberTemplate'
         run: |
