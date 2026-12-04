@@ -9,7 +9,7 @@ const VTUBER_PLAYWRIGHT = path.join(ROOT, 'vtuber-engine', 'node_modules', 'play
 const { chromium } = require(fs.existsSync(VTUBER_PLAYWRIGHT) ? VTUBER_PLAYWRIGHT : 'playwright');
 
 const SITES = [
-  { key: 'coredev', title: 'Core Dev Group', url: 'https://core-dev-group.my.id', fallbackUrl: 'https://kodelz.vercel.app' },
+  { key: 'coredev', title: 'Core Dev Group', url: 'https://kodelz.vercel.app' },
   { key: 'coretrace', title: 'CoreTrace', url: 'https://core-trace.vercel.app' },
   { key: 'corecod', title: 'CoreCOD', url: 'https://core-cod.vercel.app' },
   { key: 'corepos', title: 'CorePOS', url: 'https://core-dev-pos.vercel.app' },
@@ -62,34 +62,41 @@ async function captureSite(browser, site) {
   const context = await browser.newContext({
     viewport: { width: 1080, height: 1100 },
     deviceScaleFactor: 1,
+    colorScheme: 'dark',
     recordVideo: { dir: TMP_VIDEO_DIR, size: { width: 1080, height: 1100 } },
   });
+  const tRecStart = Date.now();
   const page = await context.newPage();
   let ok = false;
+  let trimSec = 0;
 
   try {
     console.log(`[web-demos] Capturing ${site.title} (${site.url})...`);
-    await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForTimeout(2000);
+    await page.setContent('<html><body style="margin:0;background:#0b1120;"></body></html>');
+    try {
+      await page.goto(site.url, { waitUntil: 'networkidle', timeout: 22000 });
+    } catch {
+      await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    }
+    await page.evaluate(() => document.fonts?.ready).catch(() => {});
+    await page.waitForTimeout(2500);
 
     if (await isCloudflareChallenge(page)) {
-      console.warn(`[web-demos] Cloudflare challenge detected on ${site.url}`);
-      if (site.fallbackUrl) {
-        console.log(`[web-demos] Falling back to ${site.fallbackUrl}...`);
-        await page.goto(site.fallbackUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
-        await page.waitForTimeout(1800);
-      }
-      if (await isCloudflareChallenge(page) || !site.fallbackUrl) {
-        throw new Error('Cloudflare challenge blocked live capture');
-      }
+      throw new Error('Cloudflare challenge blocked live capture');
+    }
+
+    const textLen = await page.evaluate(() => (document.body?.innerText || '').trim().length).catch(() => 0);
+    if (textLen <= 20) {
+      throw new Error(`Page content too short (${textLen} chars)`);
     }
 
     await page.screenshot({ path: pngPath });
+    trimSec = Math.max(0, (Date.now() - tRecStart) / 1000);
 
-    // Smooth scroll down for a 4-second live web demo clip
+    // Smooth scroll down for a ~3.8-second live web demo clip
     for (let step = 1; step <= 6; step++) {
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), step * 260);
-      await page.waitForTimeout(550);
+      await page.waitForTimeout(600);
     }
     ok = true;
   } catch (err) {
@@ -100,7 +107,7 @@ async function captureSite(browser, site) {
     } else {
       try {
         await page.setContent(`
-          <html><body style="margin:0;width:1080px;height:1100px;background:radial-gradient(circle at 30% 20%,#1e293b 0%,#0f172a 55%,#050811 100%);color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+          <html><body style="margin:0;width:1080px;height:1100px;background:radial-gradient(circle at 30% 20%,#1e293b 0%,#0b1120 55%,#050811 100%);color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
             <div style="font-size:28px;color:#38bdf8;font-weight:700;letter-spacing:3px;">CORE DEV GROUP</div>
             <div style="font-size:64px;font-weight:900;margin-top:16px;">${site.title}</div>
             <div style="font-size:28px;color:#94a3b8;margin-top:12px;">${site.url}</div>
@@ -122,9 +129,10 @@ async function captureSite(browser, site) {
       if (webmPath && fs.existsSync(webmPath)) {
         execFileSync('ffmpeg', [
           '-y', '-v', 'error',
+          '-ss', trimSec.toFixed(2),
           '-i', webmPath,
           '-r', '30',
-          '-vf', 'scale=1080:1100:force_original_aspect_ratio=decrease,pad=1080:1100:(ow-iw)/2:(oh-ih)/2',
+          '-vf', 'scale=1080:1100:force_original_aspect_ratio=decrease,pad=1080:1100:(ow-iw)/2:(oh-ih)/2:color=#0b1120',
           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p',
           '-an',
           mp4Path,

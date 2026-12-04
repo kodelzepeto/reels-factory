@@ -209,12 +209,12 @@
       if (node) node.rotation.set(x, y, z);
     };
     const restPose = () => {
-      setBoneRot('leftUpperArm', 0.14, 0.08, -1.25);
-      setBoneRot('rightUpperArm', 0.14, -0.08, 1.25);
-      setBoneRot('leftLowerArm', -0.35, 0.18, -0.15);
-      setBoneRot('rightLowerArm', -0.35, -0.18, 0.15);
-      setBoneRot('leftHand', 0, 0, -0.08);
-      setBoneRot('rightHand', 0, 0, 0.08);
+      setBoneRot('leftUpperArm', 0.14, 0.08, 1.22);
+      setBoneRot('rightUpperArm', 0.14, -0.08, -1.22);
+      setBoneRot('leftLowerArm', -0.35, 0.18, 0.15);
+      setBoneRot('rightLowerArm', -0.35, -0.18, -0.15);
+      setBoneRot('leftHand', 0, 0, 0.08);
+      setBoneRot('rightHand', 0, 0, -0.08);
     };
     restPose();
     vrm.update(0);
@@ -332,31 +332,31 @@
 
       setBoneRot(
         'rightUpperArm',
-        0.14 - 0.42 * rWave - bob * 0.4,
-        -0.08 - 0.14 * rWave,
-        1.25 - 0.20 * rWave + Math.sin(t * 1.3) * 0.02
+        0.14 - 0.28 * rWave - bob * 0.25,
+        -0.08 - 0.12 * rWave,
+        -1.22 + 0.14 * rWave + Math.sin(t * 1.3) * 0.02
       );
       setBoneRot(
         'rightLowerArm',
-        -0.35 - 0.62 * rWave - bob,
-        -0.18 - 0.25 * rWave,
-        0.15 + 0.12 * rWave
+        -0.35 - 0.45 * rWave - bob * 0.6,
+        -0.18 - 0.20 * rWave,
+        -0.15 - 0.10 * rWave
       );
-      setBoneRot('rightHand', -0.06 - 0.18 * rWave, 0.08 * rWave, 0.08 + Math.sin(t * 3.4) * 0.1 * rWave);
+      setBoneRot('rightHand', -0.06 - 0.14 * rWave, 0.08 * rWave, -0.08 - Math.sin(t * 3.4) * 0.08 * rWave);
 
       setBoneRot(
         'leftUpperArm',
-        0.14 - 0.36 * lWave - bob * 0.35,
-        0.08 + 0.14 * lWave,
-        -1.25 + 0.20 * lWave - Math.sin(t * 1.3) * 0.02
+        0.14 - 0.24 * lWave - bob * 0.2,
+        0.08 + 0.12 * lWave,
+        1.22 - 0.14 * lWave - Math.sin(t * 1.3) * 0.02
       );
       setBoneRot(
         'leftLowerArm',
-        -0.35 - 0.54 * lWave - bob * 0.8,
-        0.18 + 0.25 * lWave,
-        -0.15 - 0.12 * lWave
+        -0.35 - 0.40 * lWave - bob * 0.5,
+        0.18 + 0.20 * lWave,
+        0.15 + 0.10 * lWave
       );
-      setBoneRot('leftHand', -0.06 - 0.16 * lWave, -0.08 * lWave, -0.08 - Math.sin(t * 3.4) * 0.1 * lWave);
+      setBoneRot('leftHand', -0.06 - 0.12 * lWave, -0.08 * lWave, 0.08 + Math.sin(t * 3.4) * 0.08 * lWave);
 
       // 4. Expressions & Blink
       if (vrm.expressionManager) {

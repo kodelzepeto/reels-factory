@@ -206,12 +206,12 @@ function BrowserDemoCard({
         </div>
 
         {/* Live Web Recording or Screenshot */}
-        <div style={{ position: 'relative', flex: 1, overflow: 'hidden', background: '#070b14' }}>
+        <div style={{ position: 'relative', flex: 1, overflow: 'hidden', background: '#0b1120' }}>
           {hasVideo && demo?.video ? (
             <OffthreadVideo
               src={staticFile(demo.video)}
               muted
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#0b1120' }}
             />
           ) : hasImage && demo?.image ? (
             <Img
