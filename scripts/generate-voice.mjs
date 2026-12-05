@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -93,6 +94,78 @@ function alignmentToWords(alignment) {
   return words;
 }
 
+function getAudioDurationSec(audioPath) {
+  try {
+    const out = execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audioPath],
+      { encoding: 'utf8' }
+    ).trim();
+    const sec = Number(out);
+    return Number.isFinite(sec) && sec > 0 ? sec : 60;
+  } catch {
+    return 60;
+  }
+}
+
+function buildLocalTimingFromScript(scriptText, totalDurationSec) {
+  const tokens = String(scriptText || '').trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) {
+    return { words: [], alignment: { characters: [], character_start_times_seconds: [], character_end_times_seconds: [] } };
+  }
+
+  const startOffset = 0.25;
+  const usableDur = Math.max(1, totalDurationSec - 0.65);
+  const weights = tokens.map((w) => {
+    const base = Math.max(2, w.replace(/[^a-zA-Z0-9]/g, '').length);
+    const pause = /[.?!]$/.test(w) ? 4.5 : /[,;:]$/.test(w) ? 2.2 : 0.6;
+    return base + pause;
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+  const words = [];
+  const characters = [];
+  const character_start_times_seconds = [];
+  const character_end_times_seconds = [];
+
+  let cursor = startOffset;
+  for (let i = 0; i < tokens.length; i++) {
+    const w = tokens[i];
+    const slotDur = (weights[i] / totalWeight) * usableDur;
+    const pauseTail = /[.?!]$/.test(w) ? 0.22 : /[,;:]$/.test(w) ? 0.10 : 0.04;
+    const speakDur = Math.max(0.08, slotDur - Math.min(pauseTail, slotDur * 0.35));
+    const wStart = cursor;
+    const wEnd = cursor + speakDur;
+
+    words.push({
+      word: w,
+      start: Number(wStart.toFixed(3)),
+      end: Number(wEnd.toFixed(3)),
+    });
+
+    const charStep = speakDur / Math.max(1, w.length);
+    for (let j = 0; j < w.length; j++) {
+      const cs = wStart + j * charStep;
+      const ce = cs + charStep;
+      characters.push(w[j]);
+      character_start_times_seconds.push(Number(cs.toFixed(3)));
+      character_end_times_seconds.push(Number(ce.toFixed(3)));
+    }
+    if (i < tokens.length - 1) {
+      characters.push(' ');
+      character_start_times_seconds.push(Number(wEnd.toFixed(3)));
+      character_end_times_seconds.push(Number((cursor + slotDur).toFixed(3)));
+    }
+
+    cursor += slotDur;
+  }
+
+  return {
+    words,
+    alignment: { characters, character_start_times_seconds, character_end_times_seconds },
+  };
+}
+
 async function main() {
   const rootDir = process.cwd();
   loadDotEnv(path.join(rootDir, '.env'));
@@ -117,6 +190,35 @@ async function main() {
   };
   const apiKey = process.env.ELEVENLABS_API_KEY;
 
+  const publicDir = path.join(rootDir, 'public');
+  const audioPath = path.join(publicDir, 'voiceover.mp3');
+  const subtitlesPath = path.join(publicDir, 'subtitles.json');
+  const alignmentPath = path.join(publicDir, 'alignment.json');
+  const hashPath = path.join(publicDir, '.voice-hash');
+
+  const localVoiceRel = typeof content.voiceFile === 'string' ? content.voiceFile.trim() : '';
+  const localVoicePath = localVoiceRel ? path.join(publicDir, localVoiceRel) : '';
+  const useExisting = process.env.USE_EXISTING_VOICE === 'true' || (localVoicePath && fs.existsSync(localVoicePath));
+
+  if (useExisting) {
+    fs.mkdirSync(publicDir, { recursive: true });
+    if (localVoicePath && fs.existsSync(localVoicePath)) {
+      fs.copyFileSync(localVoicePath, audioPath);
+    }
+    if (!fs.existsSync(audioPath)) {
+      console.error('[voice:generate] USE_EXISTING_VOICE is active but public/voiceover.mp3 is missing.');
+      process.exit(1);
+    }
+    const durationSec = getAudioDurationSec(audioPath);
+    const { words, alignment } = buildLocalTimingFromScript(voiceoverScript, durationSec);
+    fs.writeFileSync(subtitlesPath, `${JSON.stringify(words, null, 2)}\n`);
+    fs.writeFileSync(alignmentPath, `${JSON.stringify(alignment)}\n`);
+    console.log(
+      `[voice:generate] Using local audio (${durationSec.toFixed(2)}s); generated subtitles.json (${words.length} words) & alignment.json without calling ElevenLabs API.`
+    );
+    process.exit(0);
+  }
+
   if (!voiceoverScript) {
     console.warn('[voice:generate] voiceoverScript is empty, skipping voiceover.');
     process.exit(0);
@@ -126,12 +228,6 @@ async function main() {
     console.warn('[voice:generate] ELEVENLABS_API_KEY is not set, skipping voiceover.');
     process.exit(0);
   }
-
-  const publicDir = path.join(rootDir, 'public');
-  const audioPath = path.join(publicDir, 'voiceover.mp3');
-  const subtitlesPath = path.join(publicDir, 'subtitles.json');
-  const alignmentPath = path.join(publicDir, 'alignment.json');
-  const hashPath = path.join(publicDir, '.voice-hash');
 
   const hash = crypto
     .createHash('sha256')

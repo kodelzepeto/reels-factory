@@ -1,5 +1,6 @@
 {
   "composition": "HybridVtuberTemplate",
+  "voiceFile": "assets/audio/ep06-voiceover.mp3",
   "voiceId": "FGY2WhTYpPnrIDTdsKH5",
   "voiceSettings": {
     "stability": 0.35,
