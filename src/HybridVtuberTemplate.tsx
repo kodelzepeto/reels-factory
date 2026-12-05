@@ -84,7 +84,7 @@ function BrowserDemoCard({
     extrapolateRight: 'clamp',
   });
 
-  const displayUrl = demo?.url || scene.url || 'https://core-dev-group.my.id';
+  const displayUrl = scene.url || demo?.url || 'https://core-dev-group.my.id';
   const hasVideo = Boolean(demo?.video);
   const hasImage = Boolean(demo?.image);
 
@@ -211,6 +211,7 @@ function BrowserDemoCard({
             <OffthreadVideo
               src={staticFile(demo.video)}
               muted
+              loop
               style={{ width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#0b1120' }}
             />
           ) : hasImage && demo?.image ? (
@@ -337,13 +338,13 @@ export const HybridVtuberTemplate: React.FC<HybridVtuberTemplateProps> = ({
         </span>
       </div>
 
-      {/* 3D VTuber Presenter Transparent Overlay (Bottom-Right, OBS Streamer Style) */}
+      {/* 3D VTuber Presenter Transparent Overlay (Grounded Bottom-Right, No Box/Frame) */}
       {hasVtuberPip ? (
         <div
           style={{
             position: 'absolute',
-            right: -24,
-            bottom: 90,
+            right: -12,
+            bottom: 0,
             width: 520,
             height: 618,
             pointerEvents: 'none',
