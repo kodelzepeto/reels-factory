@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Img,
+  Loop,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -208,12 +209,13 @@ function BrowserDemoCard({
         {/* Live Web Recording or Screenshot */}
         <div style={{ position: 'relative', flex: 1, overflow: 'hidden', background: '#0b1120' }}>
           {hasVideo && demo?.video ? (
-            <OffthreadVideo
-              src={staticFile(demo.video)}
-              muted
-              loop
-              style={{ width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#0b1120' }}
-            />
+            <Loop durationInFrames={90}>
+              <OffthreadVideo
+                src={staticFile(demo.video)}
+                muted
+                style={{ width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#0b1120' }}
+              />
+            </Loop>
           ) : hasImage && demo?.image ? (
             <Img
               src={staticFile(demo.image)}
